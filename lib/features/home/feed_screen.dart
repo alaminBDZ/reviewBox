@@ -1,0 +1,621 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+
+import '../../core/constants/app_colors.dart';
+import '../../shared/widgets/background.dart';
+import '../review/create_post_screen.dart';
+import '../review/widgets/comment_sheet.dart';
+import '../review/widgets/share_sheet.dart';
+
+enum _VoteState { none, up, down }
+
+class _Review {
+  final String name, place, category, caption, avatarLetter, timeAgo;
+  final double rating;
+  final bool isReview; // true = Review (rating shown), false = plain Post
+  final List<String> mediaPaths;
+  int up, down;
+  _VoteState vote;
+  final List<Comment> comments;
+
+  _Review({
+    required this.name,
+    required this.place,
+    required this.category,
+    required this.caption,
+    required this.avatarLetter,
+    required this.timeAgo,
+    required this.rating,
+    required this.up,
+    required this.down,
+    this.isReview = true,
+    this.mediaPaths = const [],
+    this.vote = _VoteState.none,
+    List<Comment>? comments,
+  }) : comments = comments ?? [];
+}
+
+class FeedScreen extends StatefulWidget {
+  const FeedScreen({super.key});
+
+  @override
+  State<FeedScreen> createState() => _FeedScreenState();
+}
+
+class _FeedScreenState extends State<FeedScreen> {
+  static const _categories = ['All', 'Mess', 'Restaurant', 'Gadget'];
+
+  final List<_Review> _reviews = [
+    _Review(
+      name: 'Tanvir Ahmed',
+      avatarLetter: 'T',
+      timeAgo: '2h',
+      place: 'Nasirabad, Chattogram',
+      category: 'Mess',
+      caption:
+      'Nasirabad Boys Mess is honestly the best find near campus. Clean rooms, home-style bhorta and daily fish curry. Owner is very cooperative with rent too 🙌',
+      rating: 4.4,
+      up: 132,
+      down: 8,
+      comments: [
+        Comment(name: 'Rafiul', text: 'Wifi could be a bit faster though.', time: '1h'),
+      ],
+    ),
+    _Review(
+      name: 'Mim Chowdhury',
+      avatarLetter: 'M',
+      timeAgo: '4h',
+      place: 'GEC Circle, Chattogram',
+      category: 'Restaurant',
+      caption:
+      'Kacchi Bhai never disappoints 😍 Best mutton kacchi near GEC. Portion size is generous, gets crowded on Fridays though.',
+      rating: 4.6,
+      up: 214,
+      down: 19,
+      comments: [
+        Comment(name: 'Mim', text: 'Their borhani is also amazing!', time: '3h'),
+      ],
+    ),
+    _Review(
+      name: 'Shanto Barua',
+      avatarLetter: 'S',
+      timeAgo: '6h',
+      place: 'Reazuddin Bazar, Chattogram',
+      category: 'Gadget',
+      caption:
+      'Xiaomi Redmi Buds 5 review after 2 weeks: great bass, 30hr battery. BT range drops after 8 meters though.',
+      rating: 4.0,
+      up: 87,
+      down: 14,
+    ),
+    _Review(
+      name: 'Nusrat Jahan',
+      avatarLetter: 'N',
+      timeAgo: '1d',
+      place: 'Prabartak, Chattogram',
+      category: 'Mess',
+      caption:
+      'Prabartak Girls Mess — safe environment, CCTV at entrance, food quality above average for the price 💯',
+      rating: 4.5,
+      up: 143,
+      down: 5,
+      comments: [
+        Comment(name: 'Nusrat', text: 'Been here 1 year, highly recommend!', time: '20h'),
+      ],
+    ),
+    _Review(
+      name: 'Rafiul Islam',
+      avatarLetter: 'R',
+      timeAgo: '3h',
+      place: 'Chawkbazar, Chattogram',
+      category: 'Mess',
+      caption:
+      'Anyone know a good mess near Chawkbazar for a single student? Budget around 4500 tk 🙏',
+      rating: 0,
+      up: 22,
+      down: 1,
+      isReview: false,
+    ),
+    _Review(
+      name: 'Farhan Kabir',
+      avatarLetter: 'F',
+      timeAgo: '8h',
+      place: 'GEC Circle, Chattogram',
+      category: 'Gadget',
+      caption:
+      'Just picked up my new phone from Reazuddin Bazar 📱 Full review coming soon!',
+      rating: 0,
+      up: 45,
+      down: 2,
+      isReview: false,
+    ),
+  ];
+
+  String _feedType = 'Review'; // 'Review' or 'Post'
+
+  String _category = 'All';
+
+  void _toggleUp(_Review r) {
+    setState(() {
+      if (r.vote == _VoteState.up) {
+        r.up--;
+        r.vote = _VoteState.none;
+      } else {
+        if (r.vote == _VoteState.down) r.down--;
+        r.up++;
+        r.vote = _VoteState.up;
+      }
+    });
+  }
+
+  void _toggleDown(_Review r) {
+    setState(() {
+      if (r.vote == _VoteState.down) {
+        r.down--;
+        r.vote = _VoteState.none;
+      } else {
+        if (r.vote == _VoteState.up) r.up--;
+        r.down++;
+        r.vote = _VoteState.down;
+      }
+    });
+  }
+
+  void _openComments(_Review r) {
+    showCommentSheet(context, reviewTitle: r.name, initialComments: r.comments);
+  }
+
+  void _openShare(_Review r) {
+    showShareSheet(context, title: r.name);
+  }
+
+  Future<void> _openCreatePost() async {
+    final result = await Navigator.push<PostResult>(
+      context,
+      MaterialPageRoute(builder: (_) => const CreatePostScreen()),
+    );
+    if (result == null) return;
+
+    setState(() {
+      _reviews.insert(
+        0,
+        _Review(
+          name: 'You',
+          avatarLetter: 'Y',
+          timeAgo: 'Just now',
+          place: 'Chattogram',
+          category: result.category,
+          caption: result.caption,
+          rating: result.rating,
+          isReview: result.isReview,
+          up: 0,
+          down: 0,
+          mediaPaths: result.mediaPaths,
+        ),
+      );
+      // New review/post should show up regardless of current feed-type filter.
+      _feedType = result.isReview ? 'Review' : 'Post';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final byType = _reviews.where((r) => r.isReview == (_feedType == 'Review')).toList();
+    final visible = _category == 'All'
+        ? byType
+        : byType.where((r) => r.category == _category).toList();
+
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      body: PremiumBackground(
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(child: SizedBox(height: MediaQuery.of(context).padding.top)),
+            const SliverToBoxAdapter(child: _TopBar()),
+            SliverToBoxAdapter(child: _buildFeedTypeToggle()),
+            SliverToBoxAdapter(child: _buildChips()),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+              sliver: visible.isEmpty
+                  ? SliverToBoxAdapter(child: _buildEmptyState())
+                  : SliverList.separated(
+                itemCount: visible.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 16),
+                itemBuilder: (_, i) {
+                  final review = visible[i];
+                  return _PostCard(
+                    review: review,
+                    onUp: () => _toggleUp(review),
+                    onDown: () => _toggleDown(review),
+                    onComment: () => _openComments(review),
+                    onShare: () => _openShare(review),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openCreatePost,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Add Review', style: TextStyle(fontWeight: FontWeight.w700)),
+      ),
+    );
+  }
+
+  Widget _buildFeedTypeToggle() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 2),
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.55),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            _feedSegment('Review', Icons.rate_review_rounded),
+            _feedSegment('Post', Icons.dynamic_feed_rounded),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _feedSegment(String label, IconData icon) {
+    final selected = _feedType == label;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _feedType = label),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          decoration: BoxDecoration(
+            gradient: selected ? AppColors.primaryGradient : null,
+            borderRadius: BorderRadius.circular(13),
+            boxShadow: selected
+                ? [
+              BoxShadow(
+                color: AppColors.primary.withOpacity(0.3),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ]
+                : [],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 17, color: selected ? Colors.white : AppColors.lightTextSecondary),
+              const SizedBox(width: 6),
+              Text(
+                label == 'Review' ? 'Reviews' : 'Posts',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: selected ? Colors.white : AppColors.lightTextSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 60),
+      child: Column(
+        children: [
+          Icon(
+            _feedType == 'Review' ? Icons.rate_review_outlined : Icons.dynamic_feed_outlined,
+            size: 48,
+            color: AppColors.lightTextSecondary,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            _feedType == 'Review' ? 'No reviews in this category yet.' : 'No posts in this category yet.',
+            style: const TextStyle(color: AppColors.lightTextSecondary, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChips() {
+    return SizedBox(
+      height: 58,
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
+        scrollDirection: Axis.horizontal,
+        itemCount: _categories.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (_, i) {
+          final c = _categories[i];
+          final selected = c == _category;
+          final color = c == 'All' ? AppColors.primary : AppColors.forCategory(c);
+          return ChoiceChip(
+            label: Text(c),
+            selected: selected,
+            showCheckmark: false,
+            selectedColor: color,
+            backgroundColor: Colors.white.withOpacity(0.6),
+            labelStyle: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: selected ? Colors.white : null,
+            ),
+            onSelected: (_) => setState(() => _category = c),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+      child: Row(
+        children: [
+          ShaderMask(
+            shaderCallback: (bounds) => AppColors.primaryGradient.createShader(bounds),
+            child: const Text('ReviewBox',
+                style: TextStyle(
+                    fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.5)),
+          ),
+          const Spacer(),
+          _iconButton(Icons.search_rounded),
+          const SizedBox(width: 10),
+          _iconButton(Icons.notifications_none_rounded),
+        ],
+      ),
+    );
+  }
+
+  Widget _iconButton(IconData icon) {
+    return Container(
+      padding: const EdgeInsets.all(9),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.55),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon, size: 20, color: AppColors.lightTextPrimary),
+    );
+  }
+}
+
+class _PostCard extends StatelessWidget {
+  final _Review review;
+  final VoidCallback onUp, onDown, onComment, onShare;
+
+  const _PostCard({
+    required this.review,
+    required this.onUp,
+    required this.onDown,
+    required this.onComment,
+    required this.onShare,
+  });
+
+  bool _isVideo(String path) {
+    final l = path.toLowerCase();
+    return l.endsWith('.mp4') || l.endsWith('.mov') || l.endsWith('.mkv');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final catColor = AppColors.forCategory(review.category);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface.withOpacity(0.92),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withOpacity(0.5)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withOpacity(0.08),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Header: avatar, name, place, category badge ──
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: const BoxDecoration(
+                    gradient: AppColors.primaryGradient,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(review.avatarLetter,
+                      style: const TextStyle(
+                          color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(review.name, style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          Icon(Icons.location_on_rounded, size: 12, color: theme.textTheme.bodyMedium?.color),
+                          const SizedBox(width: 3),
+                          Expanded(
+                            child: Text('${review.place} · ${review.timeAgo}',
+                                style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
+                                overflow: TextOverflow.ellipsis),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: catColor.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(review.category,
+                      style: TextStyle(color: catColor, fontWeight: FontWeight.w700, fontSize: 11)),
+                ),
+              ],
+            ),
+          ),
+
+          // ── Caption ──
+          if (review.caption.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+              child: Text(review.caption, style: theme.textTheme.bodyLarge),
+            ),
+
+          // ── Rating (if reviewed, not a plain post) ──
+          if (review.rating > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+              child: Row(
+                children: [
+                  ...List.generate(5, (i) => Icon(
+                      i < review.rating.round() ? Icons.star_rounded : Icons.star_border_rounded,
+                      color: AppColors.star, size: 18)),
+                  const SizedBox(width: 6),
+                  Text(review.rating.toString(), style: theme.textTheme.titleMedium),
+                ],
+              ),
+            ),
+
+          // ── Media (photo/video grid) ──
+          if (review.mediaPaths.isNotEmpty) _buildMedia(context),
+
+          const SizedBox(height: 4),
+          Divider(height: 1, color: theme.dividerColor),
+
+          // ── Action bar: like, dislike, comment, share ──
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: Row(
+              children: [
+                _barAction(
+                  context,
+                  icon: review.vote == _VoteState.up
+                      ? Icons.thumb_up_alt_rounded
+                      : Icons.thumb_up_alt_outlined,
+                  label: '${review.up}',
+                  color: review.vote == _VoteState.up ? AppColors.upvote : null,
+                  onTap: onUp,
+                ),
+                _barAction(
+                  context,
+                  icon: review.vote == _VoteState.down
+                      ? Icons.thumb_down_alt_rounded
+                      : Icons.thumb_down_alt_outlined,
+                  label: '${review.down}',
+                  color: review.vote == _VoteState.down ? AppColors.downvote : null,
+                  onTap: onDown,
+                ),
+                _barAction(
+                  context,
+                  icon: Icons.mode_comment_outlined,
+                  label: '${review.comments.length}',
+                  onTap: onComment,
+                ),
+                _barAction(
+                  context,
+                  icon: Icons.share_outlined,
+                  label: 'Share',
+                  onTap: onShare,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMedia(BuildContext context) {
+    final paths = review.mediaPaths;
+
+    if (paths.length == 1) {
+      return _mediaTile(paths.first, height: 260);
+    }
+
+    return SizedBox(
+      height: 200,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        itemCount: paths.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (_, i) => SizedBox(
+          width: 160,
+          child: _mediaTile(paths[i], height: 200),
+        ),
+      ),
+    );
+  }
+
+  Widget _mediaTile(String path, {required double height}) {
+    final isVid = _isVideo(path);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox(
+        height: height,
+        width: double.infinity,
+        child: isVid
+            ? Container(
+          color: Colors.black87,
+          alignment: Alignment.center,
+          child: const Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 44),
+        )
+            : Image.file(File(path), fit: BoxFit.cover),
+      ),
+    );
+  }
+
+  Widget _barAction(
+      BuildContext context, {
+        required IconData icon,
+        required String label,
+        Color? color,
+        required VoidCallback onTap,
+      }) {
+    final theme = Theme.of(context);
+    final c = color ?? theme.textTheme.bodyMedium?.color ?? Colors.grey;
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 19, color: c),
+              const SizedBox(width: 6),
+              Text(label, style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 13)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,179 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../core/constants/app_colors.dart';
+import '../../main.dart'; // Correct path to main.dart
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  void _showThemeDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Select Theme'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.light_mode),
+                title: const Text('Light Mode'),
+                onTap: () {
+                  themeNotifier.value = ThemeMode.light;
+                  Navigator.pop(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.dark_mode),
+                title: const Text('Dark Mode'),
+                onTap: () {
+                  themeNotifier.value = ThemeMode.dark;
+                  Navigator.pop(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.settings_suggest),
+                title: const Text('System Default'),
+                onTap: () {
+                  themeNotifier.value = ThemeMode.system;
+                  Navigator.pop(context);
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Settings'),
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+      ),
+      body: ListView(
+        children: [
+          _buildSectionTitle('Account'),
+          _buildSettingsItem(
+            icon: Icons.person,
+            title: 'Edit Profile',
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Edit Profile coming soon!')),
+              );
+            },
+          ),
+          _buildSettingsItem(
+            icon: Icons.notifications,
+            title: 'Notifications',
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Notification settings coming soon!')),
+              );
+            },
+          ),
+          const Divider(indent: 16, endIndent: 16),
+          _buildSectionTitle('Appearance'),
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: themeNotifier,
+            builder: (context, currentMode, child) {
+              String modeText = 'System';
+              if (currentMode == ThemeMode.light) modeText = 'Light';
+              if (currentMode == ThemeMode.dark) modeText = 'Dark';
+
+              return _buildSettingsItem(
+                icon: Icons.palette,
+                title: 'Theme Mode',
+                trailing: modeText,
+                onTap: () => _showThemeDialog(context),
+              );
+            },
+          ),
+          _buildSettingsItem(
+            icon: Icons.language,
+            title: 'Language',
+            trailing: 'English',
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Language settings coming soon!')),
+              );
+            },
+          ),
+          const Divider(indent: 16, endIndent: 16),
+          _buildSectionTitle('Support & About'),
+          _buildSettingsItem(
+            icon: Icons.help_outline,
+            title: 'Help Center',
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Help Center coming soon!')),
+              );
+            },
+          ),
+          _buildSettingsItem(
+            icon: Icons.info_outline,
+            title: 'About ReviewBox',
+            onTap: () {
+              showAboutDialog(
+                context: context,
+                applicationName: 'ReviewBox',
+                applicationVersion: '1.0.0',
+                applicationIcon: const Icon(Icons.info, color: AppColors.primary),
+                children: const [
+                  Text('A professional local mess, restaurant, and gadget review app.'),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 20),
+          Center(
+            child: TextButton(
+              onPressed: () {
+                Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.error,
+                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              child: const Text('Log Out'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.bold,
+          color: AppColors.lightTextSecondary,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSettingsItem({
+    required IconData icon,
+    required String title,
+    String? trailing,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      leading: Icon(icon, color: AppColors.primary),
+      title: Text(title),
+      trailing: trailing != null 
+        ? Text(trailing, style: const TextStyle(color: Colors.grey)) 
+        : const Icon(Icons.chevron_right, size: 20),
+      onTap: onTap,
+    );
+  }
+}
