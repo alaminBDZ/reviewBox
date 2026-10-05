@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_translations.dart';
@@ -67,7 +66,7 @@ class SettingsScreen extends StatelessWidget {
                 title: AppTranslations.translate('edit_profile', currentLang),
                 onTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(AppTranslations.translate('edit_profile', currentLang) + ' coming soon!')),
+                    SnackBar(content: Text('${AppTranslations.translate('edit_profile', currentLang)} coming soon!')),
                   );
                 },
               ),
@@ -76,7 +75,7 @@ class SettingsScreen extends StatelessWidget {
                 title: AppTranslations.translate('notifications', currentLang),
                 onTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(AppTranslations.translate('notifications', currentLang) + ' coming soon!')),
+                    SnackBar(content: Text('${AppTranslations.translate('notifications', currentLang)} coming soon!')),
                   );
                 },
               ),
@@ -112,7 +111,7 @@ class SettingsScreen extends StatelessWidget {
                 title: AppTranslations.translate('help_center', currentLang),
                 onTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(AppTranslations.translate('help_center', currentLang) + ' coming soon!')),
+                    SnackBar(content: Text('${AppTranslations.translate('help_center', currentLang)} coming soon!')),
                   );
                 },
               ),
@@ -156,7 +155,7 @@ class SettingsScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
       child: Text(
         title,
-        style: TextStyle(
+        style: const TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.bold,
           color: AppColors.lightTextSecondary,

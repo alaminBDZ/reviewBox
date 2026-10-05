@@ -22,6 +22,8 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   final _controller = TextEditingController();
   String _category = 'All';
+  int _currentPage = 1;
+  static const int _pageSize = 4;
 
   static const _categories = ['All', 'Messes', 'Food', 'Accommodation', 'Gadgets'];
 
@@ -59,6 +61,11 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final results = _filtered;
+    final totalPages = (results.length / _pageSize).ceil();
+    final safePage = _currentPage > totalPages ? (totalPages == 0 ? 1 : totalPages) : _currentPage;
+    final pageItems = results.isEmpty
+        ? <_SearchResult>[]
+        : results.skip((safePage - 1) * _pageSize).take(_pageSize).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -73,16 +80,19 @@ class _SearchScreenState extends State<SearchScreen> {
           child: TextField(
             controller: _controller,
             autofocus: true,
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => setState(() => _currentPage = 1),
             decoration: InputDecoration(
               hintText: 'Search mess, food, gadgets...',
               prefixIcon: const Icon(Icons.search_rounded, size: 20),
               suffixIcon: _controller.text.isEmpty
                   ? null
                   : IconButton(
-                icon: const Icon(Icons.close_rounded, size: 18),
-                onPressed: () => setState(() => _controller.clear()),
-              ),
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      onPressed: () => setState(() {
+                        _controller.clear();
+                        _currentPage = 1;
+                      }),
+                    ),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
               isDense: true,
             ),
@@ -113,25 +123,63 @@ class _SearchScreenState extends State<SearchScreen> {
                     fontWeight: FontWeight.w700,
                     color: selected ? Colors.white : null,
                   ),
-                  onSelected: (_) => setState(() => _category = c),
+                  onSelected: (_) => setState(() {
+                    _category = c;
+                    _currentPage = 1;
+                  }),
                 );
               },
             ),
           ),
           const Divider(height: 1),
           Expanded(
-            child: results.isEmpty
+            child: pageItems.isEmpty
                 ? Center(
-              child: Text('No results found.',
-                  style: TextStyle(color: theme.textTheme.bodyMedium?.color)),
-            )
+                    child: Text('No results found.',
+                        style: TextStyle(color: theme.textTheme.bodyMedium?.color)),
+                  )
                 : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: results.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (_, i) => _buildResultTile(theme, results[i]),
-            ),
+                    padding: const EdgeInsets.all(16),
+                    itemCount: pageItems.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    itemBuilder: (_, i) => _buildResultTile(theme, pageItems[i]),
+                  ),
           ),
+          if (totalPages > 1) ...[
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Showing ${((safePage - 1) * _pageSize) + 1}-${((safePage - 1) * _pageSize) + pageItems.length} of ${results.length}',
+                    style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
+                  ),
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.chevron_left_rounded),
+                        onPressed: safePage > 1
+                            ? () => setState(() => _currentPage = safePage - 1)
+                            : null,
+                      ),
+                      Text(
+                        'Page $safePage of $totalPages',
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.chevron_right_rounded),
+                        onPressed: safePage < totalPages
+                            ? () => setState(() => _currentPage = safePage + 1)
+                            : null,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

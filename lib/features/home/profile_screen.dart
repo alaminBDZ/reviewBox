@@ -64,14 +64,14 @@ class ProfileScreen extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: Row(
+                        child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.emoji_events_rounded, color: Colors.white, size: 18),
-                            const SizedBox(width: 8),
+                            Icon(Icons.emoji_events_rounded, color: Colors.white, size: 18),
+                            SizedBox(width: 8),
                             Text(
                               "Local Legend", // This would eventually come from a DB
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                             ),
                           ],
                         ),

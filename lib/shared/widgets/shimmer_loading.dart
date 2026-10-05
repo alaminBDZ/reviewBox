@@ -11,7 +11,7 @@ class ShimmerLoading extends StatelessWidget {
     super.key,
     this.width = double.infinity,
     this.height = 20.0,
-    this.shapeBorder = RoundedRectangleBorder(
+    this.shapeBorder = const RoundedRectangleBorder(
       borderRadius: BorderRadius.all(Radius.circular(8)),
     ),
   });

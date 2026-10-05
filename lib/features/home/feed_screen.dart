@@ -30,9 +30,10 @@ class _Review {
     required this.down,
     this.isReview = true,
     this.mediaPaths = const [],
-    this.vote = _VoteState.none,
+    _VoteState? vote,
     List<Comment>? comments,
-  }) : comments = comments ?? [];
+  })  : vote = vote ?? _VoteState.none,
+        comments = comments ?? [];
 }
 
 class FeedScreen extends StatefulWidget {
@@ -131,9 +132,115 @@ class _FeedScreenState extends State<FeedScreen> {
     ),
   ];
 
-  String _feedType = 'Review'; // 'Review' or 'Post'
+  static final List<_Review> _page2Reviews = [
+    _Review(
+      name: 'Adnan Sami',
+      avatarLetter: 'A',
+      timeAgo: '1d ago',
+      place: '2 No. Gate, Chattogram',
+      category: 'Restaurant',
+      caption: 'Al-Hera Restaurant has really affordable lunch packages for students. Rice + Fish Curry for 90 tk!',
+      rating: 4.2,
+      up: 98,
+      down: 6,
+    ),
+    _Review(
+      name: 'Sadia Islam',
+      avatarLetter: 'S',
+      timeAgo: '2d ago',
+      place: 'Halishahar, Chattogram',
+      category: 'Gadget',
+      caption: 'Anker Soundcore Motion 300 bluetooth speaker review: crystal clear treble and sturdy build.',
+      rating: 4.8,
+      up: 156,
+      down: 3,
+    ),
+    _Review(
+      name: 'Mahir Faiyaz',
+      avatarLetter: 'M',
+      timeAgo: '2d ago',
+      place: 'CU Station, Chattogram',
+      category: 'Mess',
+      caption: 'Shuttle Train time friendly mess near station. Walking distance 3 minutes!',
+      rating: 4.1,
+      up: 64,
+      down: 4,
+    ),
+  ];
 
+  static final List<_Review> _page3Reviews = [
+    _Review(
+      name: 'Zubayer Hossain',
+      avatarLetter: 'Z',
+      timeAgo: '3d ago',
+      place: 'Agrabad, Chattogram',
+      category: 'Gadget',
+      caption: 'Baseus 65W GaN Charger — charges my laptop and phone simultaneously without heating up.',
+      rating: 4.7,
+      up: 180,
+      down: 9,
+    ),
+    _Review(
+      name: 'Tasmia Rahman',
+      avatarLetter: 'T',
+      timeAgo: '3d ago',
+      place: 'Zakir Hossain Road, Chattogram',
+      category: 'Mess',
+      caption: 'Green Life Mess review: Very spacious balcony and high speed WiFi included in monthly package.',
+      rating: 4.3,
+      up: 112,
+      down: 7,
+    ),
+  ];
+
+  final ScrollController _scrollController = ScrollController();
+  int _currentPage = 1;
+  final int _maxPages = 3;
+  bool _isLoadingMore = false;
+  bool _hasMorePages = true;
+
+  String _feedType = 'Review'; // 'Review' or 'Post'
   String _category = 'All';
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200 &&
+        !_isLoadingMore &&
+        _hasMorePages) {
+      _loadNextPage();
+    }
+  }
+
+  Future<void> _loadNextPage() async {
+    if (_isLoadingMore || !_hasMorePages) return;
+    setState(() => _isLoadingMore = true);
+
+    await Future.delayed(const Duration(milliseconds: 800));
+
+    if (!mounted) return;
+
+    setState(() {
+      _currentPage++;
+      if (_currentPage == 2) {
+        _reviews.addAll(_page2Reviews);
+      } else if (_currentPage == 3) {
+        _reviews.addAll(_page3Reviews);
+        _hasMorePages = false;
+      }
+      _isLoadingMore = false;
+    });
+  }
 
   void _toggleUp(_Review r) {
     setState(() {
@@ -209,6 +316,7 @@ class _FeedScreenState extends State<FeedScreen> {
       extendBodyBehindAppBar: true,
       body: PremiumBackground(
         child: CustomScrollView(
+          controller: _scrollController,
           physics: const BouncingScrollPhysics(),
           slivers: [
             SliverToBoxAdapter(child: SizedBox(height: MediaQuery.of(context).padding.top)),
@@ -216,7 +324,7 @@ class _FeedScreenState extends State<FeedScreen> {
             SliverToBoxAdapter(child: _buildFeedTypeToggle()),
             SliverToBoxAdapter(child: _buildChips()),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
               sliver: visible.isEmpty
                   ? SliverToBoxAdapter(child: _buildEmptyState())
                   : SliverList.separated(
@@ -232,6 +340,70 @@ class _FeedScreenState extends State<FeedScreen> {
                     onShare: () => _openShare(review),
                   );
                 },
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 110, top: 12),
+                child: Column(
+                  children: [
+                    if (_isLoadingMore) ...[
+                      const Center(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                            SizedBox(width: 10),
+                            Text(
+                              'Loading page...',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ] else if (_hasMorePages) ...[
+                      Center(
+                        child: OutlinedButton.icon(
+                          onPressed: _loadNextPage,
+                          icon: const Icon(Icons.arrow_downward_rounded, size: 18),
+                          label: Text('Load Page ${_currentPage + 1} of $_maxPages'),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: AppColors.primary.withOpacity(0.5)),
+                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                          ),
+                        ),
+                      ),
+                    ] else ...[
+                      Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.6),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            'You\'ve viewed all pages (Page $_currentPage of $_maxPages)',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.lightTextSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
           ],

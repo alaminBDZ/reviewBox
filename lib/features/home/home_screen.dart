@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/constants/app_colors.dart';
 import 'explore_screen.dart';
 import 'feed_screen.dart';
 import 'profile_screen.dart';
@@ -50,28 +49,6 @@ class _HomeScreenState extends State<HomeScreen> {
               selectedIcon: Icon(Icons.person_rounded),
               label: 'Profile'),
         ],
-      ),
-    );
-  }
-}
-
-class _PlaceholderScreen extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  const _PlaceholderScreen({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 52, color: AppColors.lightTextSecondary),
-            const SizedBox(height: 12),
-            Text(label, style: const TextStyle(color: AppColors.lightTextSecondary, fontWeight: FontWeight.w600)),
-          ],
-        ),
       ),
     );
   }

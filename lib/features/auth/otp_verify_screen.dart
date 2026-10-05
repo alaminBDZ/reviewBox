@@ -116,7 +116,7 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
       appBar: AppBar(),
       body: SafeArea(
         top: false,
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 26),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
