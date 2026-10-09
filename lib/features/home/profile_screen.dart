@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_translations.dart';
 import '../../main.dart';
+import 'edit_profile_screen.dart';
 import 'settings_screen.dart';
 
 class _MenuItem {
@@ -17,6 +18,7 @@ class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   static const _menu = [
+    _MenuItem(Icons.person_outline_rounded, 'edit_profile'),
     _MenuItem(Icons.rate_review_outlined, 'my_reviews'),
     _MenuItem(Icons.bookmark_outline_rounded, 'saved_places'),
     _MenuItem(Icons.settings_outlined, 'settings'),
@@ -47,9 +49,12 @@ class ProfileScreen extends StatelessWidget {
                     (user?.isAnonymous == true ? 'Instant Demo User' : 'Alamin');
 
                 // Dynamic email / username / bio resolution
-                final String username = firestoreData?['username'] != null
-                    ? '@${firestoreData!['username']}'
-                    : (user?.email ?? 'CSE 24, University of Chittagong');
+                final String rawUsername = firestoreData?['username'] ??
+                    (user?.email != null ? user!.email!.split('@').first : 'alamin_24');
+                final String usernameDisplay = '@$rawUsername';
+
+                final String bio = firestoreData?['bio'] ??
+                    (user?.email ?? 'CSE 24, University of Chittagong');
 
                 final String reviewsCount =
                     firestoreData?['reviewsCount']?.toString() ?? '12';
@@ -59,6 +64,14 @@ class ProfileScreen extends StatelessWidget {
                     firestoreData?['savedCount']?.toString() ?? '3';
 
                 final String initial = name.isNotEmpty ? name[0].toUpperCase() : 'U';
+
+                final Map<String, dynamic> currentUserData = firestoreData ?? {
+                  'name': name,
+                  'username': rawUsername,
+                  'bio': bio,
+                  'dob': firestoreData?['dob'] ?? '',
+                  'phone': firestoreData?['phone'] ?? '',
+                };
 
                 return ListView(
                   padding: const EdgeInsets.all(20),
@@ -85,10 +98,10 @@ class ProfileScreen extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 14),
                           // GAMIFICATION: Rank Badge
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
                                 colors: [AppColors.primary, Color(0xFF6A1B9A)],
@@ -105,14 +118,14 @@ class ProfileScreen extends StatelessWidget {
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.emoji_events_rounded, color: Colors.white, size: 18),
-                                SizedBox(width: 8),
+                                Icon(Icons.emoji_events_rounded, color: Colors.white, size: 16),
+                                SizedBox(width: 6),
                                 Text(
                                   "Local Legend",
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 13,
+                                    fontSize: 12,
                                   ),
                                 ),
                               ],
@@ -123,15 +136,49 @@ class ProfileScreen extends StatelessWidget {
                             name,
                             style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 2),
                           Text(
-                            username,
+                            usernameDisplay,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            bio,
                             style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey),
+                          ),
+                          const SizedBox(height: 12),
+
+                          // EDIT PROFILE BUTTON
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => EditProfileScreen(userData: currentUserData),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.edit_outlined, size: 16),
+                            label: const Text(
+                              'Edit Profile',
+                              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 22),
 
                     Container(
                       padding: const EdgeInsets.symmetric(vertical: 18),
@@ -150,7 +197,7 @@ class ProfileScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 22),
 
                     Container(
                       decoration: BoxDecoration(
@@ -171,10 +218,19 @@ class ProfileScreen extends StatelessWidget {
                                 ),
                                 trailing: const Icon(Icons.chevron_right_rounded),
                                 onTap: () {
-                                  if (item.labelKey == 'settings') {
+                                  if (item.labelKey == 'edit_profile') {
                                     Navigator.push(
                                       context,
-                                      MaterialPageRoute(builder: (context) => const SettingsScreen()),
+                                      MaterialPageRoute(
+                                        builder: (_) => EditProfileScreen(userData: currentUserData),
+                                      ),
+                                    );
+                                  } else if (item.labelKey == 'settings') {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => const SettingsScreen(),
+                                      ),
                                     );
                                   }
                                 },

@@ -18,7 +18,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameCtrl;
   late TextEditingController _usernameCtrl;
+  late TextEditingController _bioCtrl;
   late TextEditingController _dobCtrl;
+  late TextEditingController _phoneCtrl;
   bool _isLoading = false;
 
   @override
@@ -26,14 +28,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.initState();
     _nameCtrl = TextEditingController(text: widget.userData['name'] ?? '');
     _usernameCtrl = TextEditingController(text: widget.userData['username'] ?? '');
+    _bioCtrl = TextEditingController(text: widget.userData['bio'] ?? '');
     _dobCtrl = TextEditingController(text: widget.userData['dob'] ?? '');
+    _phoneCtrl = TextEditingController(text: widget.userData['phone'] ?? '');
   }
 
   @override
   void dispose() {
     _nameCtrl.dispose();
     _usernameCtrl.dispose();
+    _bioCtrl.dispose();
     _dobCtrl.dispose();
+    _phoneCtrl.dispose();
     super.dispose();
   }
 
@@ -57,16 +63,31 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     setState(() => _isLoading = true);
     try {
-      final uid = FirebaseAuth.instance.currentUser?.uid;
-      if (uid != null) {
-        await FirebaseFirestore.instance.collection('users').doc(uid).update({
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        // Update Auth Display Name
+        await user.updateDisplayName(_nameCtrl.text.trim());
+
+        // Update or Set Firestore Document (merge ensures it works even for demo/new users)
+        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
           'name': _nameCtrl.text.trim(),
           'username': _usernameCtrl.text.trim().toLowerCase(),
+          'bio': _bioCtrl.text.trim(),
           'dob': _dobCtrl.text.trim(),
-        });
+          'phone': _phoneCtrl.text.trim(),
+        }, SetOptions(merge: true));
+
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Profile updated successfully!')),
+          );
+          Navigator.pop(context);
+        }
+      } else {
+        // Fallback for offline/guest demo user
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Profile updated for demo mode!')),
           );
           Navigator.pop(context);
         }
@@ -85,6 +106,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final String nameInitial =
+        _nameCtrl.text.trim().isNotEmpty ? _nameCtrl.text.trim()[0].toUpperCase() : 'U';
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Edit Profile'),
@@ -99,36 +123,99 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Center(
-                child: CircleAvatar(
-                  radius: 50,
-                  backgroundColor: AppColors.primary,
-                  child: Icon(Icons.person, size: 50, color: Colors.white),
+              Center(
+                child: Stack(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: const BoxDecoration(
+                        gradient: AppColors.primaryGradient,
+                        shape: BoxShape.circle,
+                      ),
+                      child: CircleAvatar(
+                        radius: 46,
+                        backgroundColor: Colors.white,
+                        child: Text(
+                          nameInitial,
+                          style: const TextStyle(
+                            fontSize: 38,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 0,
+                      right: 0,
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: const BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.camera_alt_rounded,
+                          size: 18,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 30),
+              const SizedBox(height: 28),
+
+              Text('Full Name', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
               CustomTextField(
                 controller: _nameCtrl,
-                hint: 'Full Name',
-                icon: Icons.person_outline,
-                validator: (v) => (v == null || v.isEmpty) ? 'Name is required' : null,
+                hint: 'e.g. Md. Alamin Molla',
+                icon: Icons.person_outline_rounded,
+                validator: (v) => (v == null || v.trim().isEmpty) ? 'Name is required' : null,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
+
+              Text('Username', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
               CustomTextField(
                 controller: _usernameCtrl,
-                hint: 'Username',
-                icon: Icons.alternate_email,
-                validator: (v) => (v == null || v.isEmpty) ? 'Username is required' : null,
+                hint: 'e.g. alamin_24',
+                icon: Icons.alternate_email_rounded,
+                validator: (v) => (v == null || v.trim().isEmpty) ? 'Username is required' : null,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
+
+              Text('Bio / Department', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              CustomTextField(
+                controller: _bioCtrl,
+                hint: 'e.g. CSE 24, University of Chittagong',
+                icon: Icons.info_outline_rounded,
+              ),
+              const SizedBox(height: 18),
+
+              Text('Date of Birth', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
               CustomTextField(
                 controller: _dobCtrl,
-                hint: 'Date of Birth',
+                hint: 'YYYY-MM-DD',
                 icon: Icons.cake_outlined,
                 readOnly: true,
                 onTap: () => _selectDate(context),
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 18),
+
+              Text('Phone Number', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              CustomTextField(
+                controller: _phoneCtrl,
+                hint: '+880 1700 000000',
+                icon: Icons.phone_outlined,
+                keyboardType: TextInputType.phone,
+              ),
+              const SizedBox(height: 32),
+
               CustomButton(
                 label: 'Save Changes',
                 loading: _isLoading,
