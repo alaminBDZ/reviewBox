@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_translations.dart';
 import '../../main.dart';
+import '../../shared/widgets/glass_container.dart';
 import 'edit_profile_screen.dart';
 import 'settings_screen.dart';
 
@@ -109,7 +110,7 @@ class ProfileScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(20),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.primary.withOpacity(0.3),
+                                  color: AppColors.primary.withValues(alpha: 0.3),
                                   blurRadius: 8,
                                   offset: const Offset(0, 4),
                                 ),
@@ -180,13 +181,11 @@ class ProfileScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 22),
 
-                    Container(
+                    GlassContainer(
+                      blur: 14,
+                      opacity: 0.18,
                       padding: const EdgeInsets.symmetric(vertical: 18),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surface,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: theme.dividerColor),
-                      ),
+                      borderRadius: BorderRadius.circular(18),
                       child: Row(
                         children: [
                           _StatItem(value: reviewsCount, labelKey: 'reviews'),
@@ -199,12 +198,10 @@ class ProfileScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 22),
 
-                    Container(
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surface,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: theme.dividerColor),
-                      ),
+                    GlassContainer(
+                      blur: 14,
+                      opacity: 0.18,
+                      borderRadius: BorderRadius.circular(18),
                       child: Column(
                         children: List.generate(_menu.length, (i) {
                           final item = _menu[i];

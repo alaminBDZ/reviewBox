@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../shared/widgets/glass_container.dart';
 import 'place_detail_screen.dart';
 import 'map_view_screen.dart';
 import 'reviews_list_screen.dart';
@@ -151,27 +152,22 @@ class ExploreScreen extends StatelessWidget {
   Widget _buildSearchBar(BuildContext context, ThemeData theme) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: GestureDetector(
+      child: GlassContainer(
+        blur: 12,
+        opacity: 0.15,
+        borderRadius: BorderRadius.circular(16),
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const SearchScreen()),
         ),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: theme.dividerColor),
-          ),
-          child: Row(
-            children: [
-              const SizedBox(width: 12),
-              Icon(Icons.search_rounded, color: theme.textTheme.bodyMedium?.color),
-              const SizedBox(width: 10),
-              Text('Search for mess, food, accommodation...',
-                  style: theme.textTheme.bodyMedium),
-            ],
-          ),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+        child: Row(
+          children: [
+            Icon(Icons.search_rounded, color: theme.textTheme.bodyMedium?.color),
+            const SizedBox(width: 10),
+            Text('Search for mess, food, accommodation...',
+                style: theme.textTheme.bodyMedium),
+          ],
         ),
       ),
     );
@@ -251,23 +247,17 @@ class ExploreScreen extends StatelessWidget {
   }
 
   Widget _buildPopularCard(ThemeData theme, _PlaceCard place) {
-    return Container(
+    return GlassContainer(
       width: 170,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: theme.dividerColor),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 14, offset: const Offset(0, 6)),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
+      blur: 14,
+      opacity: 0.2,
+      borderRadius: BorderRadius.circular(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Stack(
             children: [
-              Container(height: 96, width: double.infinity, color: place.color.withOpacity(0.25)),
+              Container(height: 96, width: double.infinity, color: place.color.withValues(alpha: 0.25)),
               Positioned(
                 top: 8,
                 right: 8,

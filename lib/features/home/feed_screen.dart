@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../shared/widgets/background.dart';
+import '../../shared/widgets/glass_container.dart';
 import '../review/create_post_screen.dart';
 import '../review/widgets/comment_sheet.dart';
 import '../review/widgets/share_sheet.dart';
@@ -584,20 +585,10 @@ class _PostCard extends StatelessWidget {
     final theme = Theme.of(context);
     final catColor = AppColors.forCategory(review.category);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface.withOpacity(0.92),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withOpacity(0.5)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withOpacity(0.08),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
+    return GlassContainer(
+      blur: 18,
+      opacity: 0.72,
+      borderRadius: BorderRadius.circular(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
