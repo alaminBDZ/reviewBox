@@ -20,7 +20,6 @@ class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   static const _menu = [
-    _MenuItem(Icons.person_outline_rounded, 'edit_profile'),
     _MenuItem(Icons.rate_review_outlined, 'my_reviews'),
     _MenuItem(Icons.bookmark_outline_rounded, 'saved_places'),
     _MenuItem(Icons.settings_outlined, 'settings'),
@@ -154,7 +153,7 @@ class ProfileScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 12),
 
-                            // EDIT PROFILE BUTTON
+                            // SINGLE EDIT PROFILE BUTTON
                             OutlinedButton.icon(
                               onPressed: () {
                                 Navigator.push(
@@ -217,14 +216,7 @@ class ProfileScreen extends StatelessWidget {
                                   ),
                                   trailing: const Icon(Icons.chevron_right_rounded),
                                   onTap: () {
-                                    if (item.labelKey == 'edit_profile') {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) => EditProfileScreen(userData: currentUserData),
-                                        ),
-                                      );
-                                    } else if (item.labelKey == 'settings') {
+                                    if (item.labelKey == 'settings') {
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
