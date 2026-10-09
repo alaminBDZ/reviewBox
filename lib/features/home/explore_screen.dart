@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import 'place_detail_screen.dart';
 import 'map_view_screen.dart';
+import 'reviews_list_screen.dart';
 import 'search_screen.dart';
 
 class _CategoryItem {
@@ -68,7 +69,14 @@ class ExploreScreen extends StatelessWidget {
             const SizedBox(height: 12),
             _buildPopularList(context, theme),
             const SizedBox(height: 26),
-            _sectionHeader(theme, 'Recent Reviews'),
+            _sectionHeader(
+              theme,
+              'Recent Reviews',
+              onSeeAll: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ReviewsListScreen()),
+              ),
+            ),
             const SizedBox(height: 8),
             ..._recent.map((r) => _buildRecentTile(context, theme, r)),
           ],
@@ -130,7 +138,7 @@ class ExploreScreen extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         children: [
-          const Icon(Icons.location_on_rounded, size: 16, color: AppColors.primary),
+          Icon(Icons.location_on_rounded, size: 16, color: AppColors.primary),
           const SizedBox(width: 6),
           Text('University of Chittagong', style: theme.textTheme.titleMedium),
           const SizedBox(width: 4),

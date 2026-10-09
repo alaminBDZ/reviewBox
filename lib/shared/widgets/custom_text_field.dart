@@ -14,6 +14,7 @@ class CustomTextField extends StatelessWidget {
   final String? Function(String?)? validator;
   final void Function(String)? onChanged;
   final void Function(String)? onFieldSubmitted;
+  final VoidCallback? onTap;
   final int? maxLines;
   final int? minLines;
   final bool readOnly;
@@ -35,6 +36,7 @@ class CustomTextField extends StatelessWidget {
     this.validator,
     this.onChanged,
     this.onFieldSubmitted,
+    this.onTap,
     this.maxLines = 1,
     this.minLines,
     this.readOnly = false,
@@ -53,6 +55,7 @@ class CustomTextField extends StatelessWidget {
       validator: validator,
       onChanged: onChanged,
       onFieldSubmitted: onFieldSubmitted,
+      onTap: onTap,
       maxLines: obscure ? 1 : maxLines,
       minLines: minLines,
       readOnly: readOnly,

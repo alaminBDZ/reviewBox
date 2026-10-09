@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "988718979837",
+    "project_id": "device-streaming-b80fd260",
+    "storage_bucket": "device-streaming-b80fd260.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:988718979837:android:4e07ac05b844bd547dfc94",
+        "android_client_info": {
+          "package_name": "com.alamin.reviewbox"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAGiVIK7mVqLxpTVDyvqZmlaR4ek_UkjqI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
