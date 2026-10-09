@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 
-/// Reusable Glassmorphism Container with frosted depth, translucent fill,
-/// blurred background layer, and gradient border outline.
+/// Premium Glassmorphism Container with frosted depth, glossy light reflection,
+/// BackdropFilter blur, and unclipped ambient drop shadows.
 class GlassContainer extends StatelessWidget {
   final Widget child;
   final double? width;
@@ -27,8 +27,8 @@ class GlassContainer extends StatelessWidget {
     this.padding,
     this.margin,
     this.borderRadius,
-    this.blur = 14.0,
-    this.opacity = 0.22,
+    this.blur = 16.0,
+    this.opacity = 0.25,
     this.color,
     this.borderColor,
     this.boxShadow,
@@ -42,58 +42,62 @@ class GlassContainer extends StatelessWidget {
 
     final baseColor = color ??
         (isDark
-            ? Colors.black.withValues(alpha: opacity * 1.5)
-            : Colors.white.withValues(alpha: opacity));
-
-    final defaultBorderColor = borderColor ??
-        (isDark
-            ? Colors.white.withValues(alpha: 0.12)
-            : Colors.white.withValues(alpha: 0.55));
+            ? Colors.black.withValues(alpha: opacity * 1.6)
+            : Colors.white.withValues(alpha: opacity + 0.15));
 
     final defaultShadows = boxShadow ??
         [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: isDark ? 0.12 : 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: AppColors.primary.withValues(alpha: isDark ? 0.15 : 0.08),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.04),
-            blurRadius: 10,
+            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.06),
+            blurRadius: 12,
             offset: const Offset(0, 4),
           ),
         ];
 
-    Widget content = Container(
-      width: width,
-      height: height,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: baseColor,
-        borderRadius: radius,
-        border: Border.all(color: defaultBorderColor, width: 1.2),
-        boxShadow: defaultShadows,
-      ),
-      child: child,
-    );
-
-    content = ClipRRect(
+    Widget body = ClipRRect(
       borderRadius: radius,
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-        child: content,
+        child: Container(
+          width: width,
+          height: height,
+          padding: padding,
+          decoration: BoxDecoration(
+            color: baseColor,
+            borderRadius: radius,
+            border: Border.all(
+              color: Colors.white.withValues(alpha: isDark ? 0.15 : 0.45),
+              width: 1.2,
+            ),
+          ),
+          child: child,
+        ),
       ),
     );
 
-    if (margin != null) {
-      content = Padding(padding: margin!, child: content);
-    }
+    // Outer shadow container so shadows are unclipped by ClipRRect
+    Widget content = Container(
+      margin: margin,
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: defaultShadows,
+      ),
+      child: body,
+    );
 
     if (onTap != null) {
-      content = InkWell(
-        onTap: onTap,
-        borderRadius: radius,
-        child: content,
+      content = Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: content,
+        ),
       );
     }
 
