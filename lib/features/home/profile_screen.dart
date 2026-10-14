@@ -7,6 +7,7 @@ import '../../core/constants/app_translations.dart';
 import '../../main.dart';
 import '../../shared/widgets/background.dart';
 import '../../shared/widgets/glass_container.dart';
+import '../dashboard/dark_dashboard_screen.dart';
 import 'edit_profile_screen.dart';
 import 'settings_screen.dart';
 
@@ -20,6 +21,7 @@ class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   static const _menu = [
+    _MenuItem(Icons.space_dashboard_rounded, 'dashboard'),
     _MenuItem(Icons.rate_review_outlined, 'my_reviews'),
     _MenuItem(Icons.bookmark_outline_rounded, 'saved_places'),
     _MenuItem(Icons.settings_outlined, 'settings'),
@@ -216,7 +218,14 @@ class ProfileScreen extends StatelessWidget {
                                   ),
                                   trailing: const Icon(Icons.chevron_right_rounded),
                                   onTap: () {
-                                    if (item.labelKey == 'settings') {
+                                    if (item.labelKey == 'dashboard') {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => const DarkDashboardScreen(),
+                                        ),
+                                      );
+                                    } else if (item.labelKey == 'settings') {
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(

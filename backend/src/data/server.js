@@ -1,6 +1,6 @@
 const express = require('express');
 const cors = require('cors');
-const reviewsRouter = require('./routes/reviews.routes');
+const reviewsRouter = require('../routes/reviews.routes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
