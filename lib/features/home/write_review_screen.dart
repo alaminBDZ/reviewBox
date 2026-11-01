@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../shared/widgets/custom_button.dart';
+import '../../shared/widgets/google_camera_screen.dart';
 
 class WriteReviewScreen extends StatefulWidget {
   final String placeName;
@@ -31,20 +32,15 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
   }
 
   Future<void> _pickPhoto() async {
-    setState(() => _picking = true);
-    try {
-      // File picker removed due to build conflicts. 
-      // This is now a placeholder to allow the app to compile.
-      await Future.delayed(const Duration(milliseconds: 500));
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Photo upload will be available in the next version.')),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not open picker: $e')));
-    } finally {
-      if (mounted) setState(() => _picking = false);
+    final String? imagePath = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => const GoogleCameraScreen()),
+    );
+
+    if (imagePath != null && imagePath.isNotEmpty) {
+      setState(() {
+        _mediaPaths.add(imagePath);
+      });
     }
   }
 
