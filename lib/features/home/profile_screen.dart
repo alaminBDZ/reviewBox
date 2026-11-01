@@ -45,27 +45,39 @@ class ProfileScreen extends StatelessWidget {
                 builder: (context, snapshot) {
                   final firestoreData = snapshot.data?.data();
 
+                  // Guest / Demo Detection
+                  final bool isGuest = user == null ||
+                      user.isAnonymous ||
+                      user.email == 'demo@reviewbox.com';
+
                   // Dynamic name resolution
-                  final String name = firestoreData?['name'] ??
-                      user?.displayName ??
-                      (user?.isAnonymous == true ? 'Instant Demo User' : 'Alamin');
+                  final String name = isGuest
+                      ? 'Guest User'
+                      : (firestoreData?['name'] ?? user.displayName ?? 'Guest User');
 
                   // Dynamic email / username / bio resolution
-                  final String rawUsername = firestoreData?['username'] ??
-                      (user?.email != null ? user!.email!.split('@').first : 'alamin_24');
+                  final String rawUsername = isGuest
+                      ? 'guest'
+                      : (firestoreData?['username'] ??
+                          (user.email != null ? user.email!.split('@').first : 'guest'));
                   final String usernameDisplay = '@$rawUsername';
 
-                  final String bio = firestoreData?['bio'] ??
-                      (user?.email ?? 'CSE 24, University of Chittagong');
+                  final String bio = isGuest
+                      ? 'Demo Guest Account'
+                      : (firestoreData?['bio'] ?? user.email ?? 'CSE 24, University of Chittagong');
 
-                  final String reviewsCount =
-                      firestoreData?['reviewsCount']?.toString() ?? '12';
-                  final String helpfulVotes =
-                      firestoreData?['helpfulVotes']?.toString() ?? '48';
-                  final String savedCount =
-                      firestoreData?['savedCount']?.toString() ?? '3';
+                  final String reviewsCount = isGuest
+                      ? '0'
+                      : (firestoreData?['reviewsCount']?.toString() ?? '0');
+                  final String helpfulVotes = isGuest
+                      ? '0'
+                      : (firestoreData?['helpfulVotes']?.toString() ?? '0');
+                  final String savedCount = isGuest
+                      ? '0'
+                      : (firestoreData?['savedCount']?.toString() ?? '0');
 
-                  final String initial = name.isNotEmpty ? name[0].toUpperCase() : 'U';
+                  final String initial = isGuest ? 'G' : (name.isNotEmpty ? name[0].toUpperCase() : 'G');
+                  final String badgeText = isGuest ? "Guest Explorer" : "Local Legend";
 
                   final Map<String, dynamic> currentUserData = firestoreData ?? {
                     'name': name,
@@ -105,8 +117,10 @@ class ProfileScreen extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                               decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [AppColors.primary, Color(0xFF6A1B9A)],
+                                gradient: LinearGradient(
+                                  colors: isGuest
+                                      ? [AppColors.secondary, const Color(0xFF4B5563)]
+                                      : [AppColors.primary, const Color(0xFF6A1B9A)],
                                 ),
                                 borderRadius: BorderRadius.circular(20),
                                 boxShadow: [
@@ -117,14 +131,18 @@ class ProfileScreen extends StatelessWidget {
                                   ),
                                 ],
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.emoji_events_rounded, color: Colors.white, size: 16),
-                                  SizedBox(width: 6),
+                                  Icon(
+                                    isGuest ? Icons.person_outline_rounded : Icons.emoji_events_rounded,
+                                    color: Colors.white,
+                                    size: 16,
+                                  ),
+                                  const SizedBox(width: 6),
                                   Text(
-                                    "Local Legend",
-                                    style: TextStyle(
+                                    badgeText,
+                                    style: const TextStyle(
                                       color: Colors.white,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 12,

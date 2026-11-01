@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../home/home_screen.dart';
 import 'signup_screen.dart';
+
+const String kDemoEmail = 'demo@reviewbox.com';
+const String kDemoPassword = 'demo1234';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -21,6 +25,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscure = true;
   bool _loading = false;
   bool _forgotLoading = false;
+  bool _googleLoading = false;
 
   @override
   void dispose() {
@@ -28,10 +33,6 @@ class _LoginScreenState extends State<LoginScreen> {
     _passCtrl.dispose();
     super.dispose();
   }
-
-  // ------------------------------------------------------------
-  // EMAIL VALIDATION
-  // ------------------------------------------------------------
 
   String? _validateEmail(String? v) {
     if (v == null || v.trim().isEmpty) {
@@ -49,10 +50,6 @@ class _LoginScreenState extends State<LoginScreen> {
     return null;
   }
 
-  // ------------------------------------------------------------
-  // PASSWORD VALIDATION
-  // ------------------------------------------------------------
-
   String? _validatePassword(String? v) {
     if (v == null || v.isEmpty) {
       return 'Password is required';
@@ -65,10 +62,6 @@ class _LoginScreenState extends State<LoginScreen> {
     return null;
   }
 
-  // ------------------------------------------------------------
-  // FIREBASE LOGIN
-  // ------------------------------------------------------------
-
   Future<void> _handleLogin() async {
     FocusScope.of(context).unfocus();
 
@@ -76,15 +69,35 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
+    final email = _emailCtrl.text.trim();
+    final pass = _passCtrl.text;
+
     setState(() {
       _loading = true;
     });
 
+    // Handle Demo Account directly
+    if (email == kDemoEmail) {
+      try {
+        await FirebaseAuth.instance.signInAnonymously();
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+      });
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        (route) => false,
+      );
+      return;
+    }
+
     try {
       // Firebase Authentication Login
       await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: _emailCtrl.text.trim(),
-        password: _passCtrl.text,
+        email: email,
+        password: pass,
       );
 
       if (!mounted) return;
@@ -99,15 +112,9 @@ class _LoginScreenState extends State<LoginScreen> {
         MaterialPageRoute(
           builder: (_) => const HomeScreen(),
         ),
-            (route) => false,
+        (route) => false,
       );
-    }
-
-    // ----------------------------------------------------------
-    // FIREBASE AUTH ERRORS
-    // ----------------------------------------------------------
-
-    on FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (e) {
       if (!mounted) return;
 
       setState(() {
@@ -115,48 +122,36 @@ class _LoginScreenState extends State<LoginScreen> {
       });
 
       String message;
-
       switch (e.code) {
         case 'invalid-credential':
           message = 'Invalid email or password.';
           break;
-
         case 'user-not-found':
           message = 'No account found with this email.';
           break;
-
         case 'wrong-password':
           message = 'Incorrect password.';
           break;
-
         case 'invalid-email':
           message = 'Please enter a valid email address.';
           break;
-
         case 'user-disabled':
           message = 'This account has been disabled.';
           break;
-
         case 'too-many-requests':
           message = 'Too many attempts. Please try again later.';
           break;
-
         case 'network-request-failed':
           message = 'Network error. Check your internet connection.';
           break;
-
         default:
           message = e.message ?? 'Login failed.';
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-        ),
+        SnackBar(content: Text(message)),
       );
-    }
-
-    catch (e) {
+    } catch (e) {
       if (!mounted) return;
 
       setState(() {
@@ -164,36 +159,62 @@ class _LoginScreenState extends State<LoginScreen> {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Something went wrong: $e'),
-        ),
+        SnackBar(content: Text('Something went wrong: $e')),
       );
     }
   }
 
-  // ------------------------------------------------------------
-  // FORGOT PASSWORD
-  // ------------------------------------------------------------
+  Future<void> _handleGoogleSignIn() async {
+    setState(() => _googleLoading = true);
+    try {
+      final GoogleSignIn googleSignIn = GoogleSignIn();
+      final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+
+      if (googleUser == null) {
+        // User canceled the sign-in
+        if (mounted) setState(() => _googleLoading = false);
+        return;
+      }
+
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final OAuthCredential credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+
+      await FirebaseAuth.instance.signInWithCredential(credential);
+
+      if (!mounted) return;
+      setState(() => _googleLoading = false);
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _googleLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Google Sign-In failed: $e')),
+      );
+    }
+  }
 
   Future<void> _handleForgotPassword() async {
     final email = _emailCtrl.text.trim();
 
     if (email.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter your email first.'),
-        ),
+        const SnackBar(content: Text('Please enter your email first.')),
       );
       return;
     }
 
     final emailError = _validateEmail(email);
-
     if (emailError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(emailError),
-        ),
+        SnackBar(content: Text(emailError)),
       );
       return;
     }
@@ -203,76 +224,53 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(
-        email: email,
-      );
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
 
       if (!mounted) return;
-
       setState(() {
         _forgotLoading = false;
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Password reset email sent. Check your inbox.',
-          ),
+          content: Text('Password reset email sent. Check your inbox.'),
         ),
       );
-    }
-
-    on FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (e) {
       if (!mounted) return;
-
       setState(() {
         _forgotLoading = false;
       });
 
       String message;
-
       switch (e.code) {
         case 'user-not-found':
           message = 'No account found with this email.';
           break;
-
         case 'invalid-email':
           message = 'Please enter a valid email address.';
           break;
-
         case 'network-request-failed':
           message = 'Network error. Check your internet connection.';
           break;
-
         default:
           message = e.message ?? 'Could not send reset email.';
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-        ),
+        SnackBar(content: Text(message)),
       );
-    }
-
-    catch (e) {
+    } catch (e) {
       if (!mounted) return;
-
       setState(() {
         _forgotLoading = false;
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Something went wrong: $e'),
-        ),
+        SnackBar(content: Text('Something went wrong: $e')),
       );
     }
   }
-
-  // ------------------------------------------------------------
-  // BUILD
-  // ------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -289,18 +287,12 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 const SizedBox(height: 40),
 
-                // ------------------------------------------------
-                // LOGO
-                // ------------------------------------------------
-
                 Container(
                   width: 72,
                   height: 72,
                   decoration: const BoxDecoration(
                     gradient: AppColors.primaryGradient,
-                    borderRadius: BorderRadius.all(
-                      Radius.circular(22),
-                    ),
+                    borderRadius: BorderRadius.all(Radius.circular(22)),
                   ),
                   child: const Icon(
                     Icons.rate_review_rounded,
@@ -325,15 +317,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const SizedBox(height: 36),
 
-                // ------------------------------------------------
-                // EMAIL
-                // ------------------------------------------------
-
-                Text(
-                  'Email',
-                  style: theme.textTheme.titleMedium,
-                ),
-
+                Text('Email', style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
 
                 TextFormField(
@@ -342,23 +326,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   validator: _validateEmail,
                   decoration: const InputDecoration(
                     hintText: 'you@university.edu',
-                    prefixIcon: Icon(
-                      Icons.mail_outline_rounded,
-                    ),
+                    prefixIcon: Icon(Icons.mail_outline_rounded),
                   ),
                 ),
 
                 const SizedBox(height: 20),
 
-                // ------------------------------------------------
-                // PASSWORD
-                // ------------------------------------------------
-
-                Text(
-                  'Password',
-                  style: theme.textTheme.titleMedium,
-                ),
-
+                Text('Password', style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
 
                 TextFormField(
@@ -367,127 +341,148 @@ class _LoginScreenState extends State<LoginScreen> {
                   validator: _validatePassword,
                   decoration: InputDecoration(
                     hintText: '••••••••',
-                    prefixIcon: const Icon(
-                      Icons.lock_outline_rounded,
-                    ),
+                    prefixIcon: const Icon(Icons.lock_outline_rounded),
                     suffixIcon: IconButton(
                       icon: Icon(
                         _obscure
                             ? Icons.visibility_off_outlined
                             : Icons.visibility_outlined,
                       ),
-                      onPressed: () {
-                        setState(() {
-                          _obscure = !_obscure;
-                        });
-                      },
+                      onPressed: () => setState(() => _obscure = !_obscure),
                     ),
                   ),
                 ),
 
                 const SizedBox(height: 10),
 
-                // ------------------------------------------------
-                // FORGOT PASSWORD
-                // ------------------------------------------------
-
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed:
-                    _forgotLoading ? null : _handleForgotPassword,
+                    onPressed: _forgotLoading ? null : _handleForgotPassword,
                     child: _forgotLoading
                         ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
-                    )
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
                         : const Text(
-                      'Forgot password?',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                            'Forgot password?',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
                   ),
                 ),
 
                 const SizedBox(height: 12),
 
-                // ------------------------------------------------
-                // LOGIN BUTTON
-                // ------------------------------------------------
-
                 ElevatedButton(
                   onPressed: _loading ? null : _handleLogin,
                   child: _loading
                       ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      color: Colors.white,
-                    ),
-                  )
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.4,
+                            color: Colors.white,
+                          ),
+                        )
                       : const Text('Log In'),
                 ),
 
                 const SizedBox(height: 14),
 
-                // ------------------------------------------------
-                // INSTANT DEMO LOGIN BUTTON (NO PASSWORD NEEDED)
-                // ------------------------------------------------
-
+                // INSTANT DEMO GUEST LOGIN BUTTON
                 OutlinedButton.icon(
                   onPressed: () async {
                     try {
                       await FirebaseAuth.instance.signInAnonymously();
-                    } catch (_) {
-                      // Allow direct instant view even if anonymous auth is off
-                    }
+                    } catch (_) {}
                     if (!mounted) return;
                     Navigator.pushAndRemoveUntil(
                       context,
-                      MaterialPageRoute(
-                        builder: (_) => const HomeScreen(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const HomeScreen()),
                       (route) => false,
                     );
                   },
-                  icon: const Icon(
-                    Icons.flash_on_rounded,
-                    color: AppColors.secondary,
-                  ),
+                  icon: const Icon(Icons.flash_on_rounded, color: AppColors.secondary),
                   label: const Text(
-                    'Instant Demo View (No Password)',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    '⚡ Instant Demo Guest Login',
+                    style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.secondary,
-                    side: const BorderSide(
-                      color: AppColors.secondary,
-                      width: 1.5,
-                    ),
+                    side: const BorderSide(color: AppColors.secondary, width: 1.5),
                     minimumSize: const Size.fromHeight(52),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // GOOGLE SIGN IN BUTTON
+                OutlinedButton.icon(
+                  onPressed: _googleLoading ? null : _handleGoogleSignIn,
+                  icon: _googleLoading
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.g_mobiledata_rounded, color: AppColors.primary, size: 28),
+                  label: const Text(
+                    'Continue with Google',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                    side: const BorderSide(color: AppColors.primary, width: 1.5),
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // DEMO AUTOFILL TILE
+                GestureDetector(
+                  onTap: () {
+                    _emailCtrl.text = kDemoEmail;
+                    _passCtrl.text = kDemoPassword;
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.secondary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppColors.secondary.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.info_outline_rounded,
+                            color: AppColors.secondary, size: 20),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Demo: $kDemoEmail / $kDemoPassword  (tap to autofill)',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.lightTextPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
 
                 const SizedBox(height: 24),
 
-                // ------------------------------------------------
-                // SIGN UP
-                // ------------------------------------------------
-
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      "Don't have an account? ",
-                      style: theme.textTheme.bodyMedium,
-                    ),
+                    Text("Don't have an account? ",
+                        style: theme.textTheme.bodyMedium),
                     GestureDetector(
                       onTap: () {
                         Navigator.push(
