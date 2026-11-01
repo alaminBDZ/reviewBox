@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/services/session_service.dart';
 import '../home/home_screen.dart';
 import 'signup_screen.dart';
 
@@ -81,6 +82,7 @@ class _LoginScreenState extends State<LoginScreen> {
       try {
         await FirebaseAuth.instance.signInAnonymously();
       } catch (_) {}
+      await SessionService.saveSession(email: kDemoEmail, isGuest: true);
       if (!mounted) return;
       setState(() {
         _loading = false;
@@ -99,6 +101,8 @@ class _LoginScreenState extends State<LoginScreen> {
         email: email,
         password: pass,
       );
+
+      await SessionService.saveSession(email: email, isGuest: false);
 
       if (!mounted) return;
 
@@ -182,7 +186,11 @@ class _LoginScreenState extends State<LoginScreen> {
         idToken: googleAuth.idToken,
       );
 
-      await FirebaseAuth.instance.signInWithCredential(credential);
+      final userCred = await FirebaseAuth.instance.signInWithCredential(credential);
+      await SessionService.saveSession(
+        email: userCred.user?.email ?? 'google_user@reviewbox.com',
+        isGuest: false,
+      );
 
       if (!mounted) return;
       setState(() => _googleLoading = false);
@@ -396,6 +404,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     try {
                       await FirebaseAuth.instance.signInAnonymously();
                     } catch (_) {}
+                    await SessionService.saveSession(
+                      email: 'demo@reviewbox.com',
+                      isGuest: true,
+                    );
                     if (!mounted) return;
                     Navigator.pushAndRemoveUntil(
                       context,

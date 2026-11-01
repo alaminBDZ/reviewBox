@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_translations.dart';
+import '../../core/services/session_service.dart';
 import '../../main.dart';
 import '../../shared/widgets/background.dart';
 import '../../shared/widgets/glass_container.dart';
@@ -255,6 +256,7 @@ class ProfileScreen extends StatelessWidget {
 
                       OutlinedButton.icon(
                         onPressed: () async {
+                          await SessionService.clearSession();
                           await FirebaseAuth.instance.signOut();
                           if (context.mounted) {
                             Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/services/permission_service.dart';
+import '../../core/services/session_service.dart';
 import '../../shared/widgets/custom_button.dart';
 import '../auth/login_screen.dart';
 
@@ -40,12 +42,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ),
   ];
 
+  Future<void> _completeOnboarding() async {
+    await SessionService.setOnboardingCompleted();
+    if (!mounted) return;
+    await PermissionService.requestFirstTimePermissions(context);
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+    );
+  }
+
   void _next() {
     if (_index == _pages.length - 1) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
+      _completeOnboarding();
     } else {
       _controller.nextPage(
         duration: const Duration(milliseconds: 350),
@@ -55,10 +65,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _skip() {
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-    );
+    _completeOnboarding();
   }
 
   @override
@@ -98,7 +105,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(
                 _pages.length,
-                    (i) => AnimatedContainer(
+                (i) => AnimatedContainer(
                   duration: const Duration(milliseconds: 250),
                   margin: const EdgeInsets.symmetric(horizontal: 4),
                   width: i == _index ? 22 : 8,
@@ -135,8 +142,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             decoration: BoxDecoration(
               gradient: RadialGradient(
                 colors: [
-                  AppColors.primary.withOpacity(0.16),
-                  AppColors.primary.withOpacity(0.0),
+                  AppColors.primary.withValues(alpha: 0.16),
+                  AppColors.primary.withValues(alpha: 0.0),
                 ],
               ),
               shape: BoxShape.circle,

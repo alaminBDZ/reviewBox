@@ -1,15 +1,64 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/services/session_service.dart';
 import '../../shared/widgets/custom_button.dart';
 import '../auth/login_screen.dart';
+import '../home/home_screen.dart';
 import 'onboarding_screen.dart';
 
-class SplashScreen extends StatelessWidget {
+class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
   @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  bool _checkingSession = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkExistingSession();
+  }
+
+  Future<void> _checkExistingSession() async {
+    await Future.delayed(const Duration(milliseconds: 600));
+
+    final bool hasSession = await SessionService.isLoggedIn();
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (mounted && (hasSession || user != null)) {
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        (route) => false,
+      );
+      return;
+    }
+
+    if (mounted) {
+      setState(() => _checkingSession = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_checkingSession) {
+      return Scaffold(
+        backgroundColor: AppColors.splashDark,
+        body: Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(gradient: AppColors.splashGradient),
+          child: const Center(
+            child: CircularProgressIndicator(color: AppColors.primary),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.splashDark,
       body: Container(
@@ -31,7 +80,7 @@ class SplashScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.primary.withOpacity(0.4),
+                        color: AppColors.primary.withValues(alpha: 0.4),
                         blurRadius: 30,
                         offset: const Offset(0, 12),
                       ),
@@ -54,7 +103,7 @@ class SplashScreen extends StatelessWidget {
                 Text(
                   'Real Reviews. Better Choices.',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.75),
+                    color: Colors.white.withValues(alpha: 0.75),
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
@@ -63,7 +112,7 @@ class SplashScreen extends StatelessWidget {
                 Text(
                   'By Students. For Students.',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.55),
+                    color: Colors.white.withValues(alpha: 0.55),
                     fontSize: 13,
                   ),
                 ),

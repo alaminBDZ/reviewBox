@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/services/session_service.dart';
 import '../../shared/widgets/custom_button.dart';
 import '../../shared/widgets/custom_text_field.dart';
 import '../home/home_screen.dart';
@@ -200,6 +201,11 @@ class _SignupScreenState extends State<SignupScreen> {
       // --------------------------------------------------------
       // 3. SUCCESS
       // --------------------------------------------------------
+
+      await SessionService.saveSession(
+        email: _emailCtrl.text.trim(),
+        isGuest: false,
+      );
 
       if (!mounted) return;
 
