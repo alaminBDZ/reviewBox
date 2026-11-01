@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../core/constants/app_colors.dart';
 import 'place_detail_screen.dart';
@@ -7,15 +9,11 @@ class _MapPlace {
   final String name, area, category;
   final double rating;
   final int reviewCount;
-  final Offset position; // fractional 0.0–1.0 position on the map area
+  final LatLng location;
 
-  const _MapPlace(this.name, this.area, this.category, this.rating, this.reviewCount, this.position);
+  const _MapPlace(this.name, this.area, this.category, this.rating, this.reviewCount, this.location);
 }
 
-/// A stylized placeholder map (no real GPS/tiles) so the app has a working
-/// "Nearby" experience without needing a Google Maps API key yet.
-/// Swap the CustomPaint area for GoogleMap() once google_maps_flutter +
-/// an API key are set up.
 class MapViewScreen extends StatefulWidget {
   const MapViewScreen({super.key});
 
@@ -24,11 +22,14 @@ class MapViewScreen extends StatefulWidget {
 }
 
 class _MapViewScreenState extends State<MapViewScreen> {
+  final MapController _mapController = MapController();
+
+  // Real GPS coordinates around University of Chittagong / Chattogram
   static const _places = [
-    _MapPlace('Shams Mess', 'Zakir Hossain Road', 'Mess', 4.3, 120, Offset(0.30, 0.35)),
-    _MapPlace('CU Food Court', 'University Area', 'Restaurant', 4.1, 98, Offset(0.62, 0.28)),
-    _MapPlace('Laptop Studio CU', 'Gadget Store', 'Gadget', 4.5, 85, Offset(0.45, 0.60)),
-    _MapPlace('Green Life Mess', '2 No. Gate', 'Mess', 4.5, 92, Offset(0.72, 0.68)),
+    _MapPlace('Shams Mess', 'Zakir Hossain Road', 'Mess', 4.3, 120, LatLng(22.4716, 91.7877)),
+    _MapPlace('CU Food Court', 'University Area', 'Restaurant', 4.1, 98, LatLng(22.4750, 91.7910)),
+    _MapPlace('Laptop Studio CU', 'Gadget Store', 'Gadget', 4.5, 85, LatLng(22.4680, 91.7850)),
+    _MapPlace('Green Life Mess', '2 No. Gate', 'Mess', 4.5, 92, LatLng(22.4735, 91.7820)),
   ];
 
   _MapPlace? _selected;
@@ -38,10 +39,101 @@ class _MapViewScreenState extends State<MapViewScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Nearby Places')),
+      appBar: AppBar(
+        title: const Text('Nearby Places (Real Map)'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.my_location_rounded),
+            onPressed: () {
+              // Recenter map on CU Campus
+              _mapController.move(const LatLng(22.4716, 91.7877), 15.0);
+            },
+          ),
+        ],
+      ),
       body: Stack(
         children: [
-          _buildMapArea(context),
+          // REAL OPENSTREETMAP INTERACTIVE MAP
+          FlutterMap(
+            mapController: _mapController,
+            options: const MapOptions(
+              initialCenter: LatLng(22.4716, 91.7877), // CU Campus Center
+              initialZoom: 15.0,
+              minZoom: 10.0,
+              maxZoom: 18.0,
+            ),
+            children: [
+              TileLayer(
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName: 'com.reviewbox.app',
+              ),
+              MarkerLayer(
+                markers: [
+                  // User Location Marker
+                  Marker(
+                    point: const LatLng(22.4716, 91.7877),
+                    width: 44,
+                    height: 44,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.info.withValues(alpha: 0.25),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.info, width: 2),
+                      ),
+                      child: const Center(
+                        child: CircleAvatar(
+                          radius: 7,
+                          backgroundColor: AppColors.info,
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Places Markers
+                  ..._places.map((p) {
+                    final selected = _selected == p;
+                    return Marker(
+                      point: p.location,
+                      width: selected ? 52 : 42,
+                      height: selected ? 52 : 42,
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() => _selected = selected ? null : p);
+                          _mapController.move(p.location, 16.0);
+                        },
+                        child: AnimatedScale(
+                          scale: selected ? 1.2 : 1.0,
+                          duration: const Duration(milliseconds: 150),
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? AppColors.primary
+                                  : AppColors.forCategory(p.category),
+                              shape: BoxShape.circle,
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Colors.black26,
+                                  blurRadius: 8,
+                                  offset: Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.location_on_rounded,
+                              color: Colors.white,
+                              size: 24,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ],
+          ),
+
+          // Bottom Place Cards or Sheet
           Positioned(
             bottom: 0,
             left: 0,
@@ -58,74 +150,35 @@ class _MapViewScreenState extends State<MapViewScreen> {
     );
   }
 
-  Widget _buildMapArea(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Container(
-          width: double.infinity,
-          height: double.infinity,
-          color: const Color(0xFFE7F3EF),
-          child: Stack(
-            children: [
-              CustomPaint(
-                size: Size(constraints.maxWidth, constraints.maxHeight),
-                painter: _GridPainter(),
-              ),
-              ..._places.map((p) {
-                final selected = _selected == p;
-                return Positioned(
-                  left: p.position.dx * constraints.maxWidth - 18,
-                  top: p.position.dy * constraints.maxHeight - 36,
-                  child: GestureDetector(
-                    onTap: () => setState(() => _selected = selected ? null : p),
-                    child: AnimatedScale(
-                      scale: selected ? 1.25 : 1.0,
-                      duration: const Duration(milliseconds: 150),
-                      child: Icon(
-                        Icons.location_on_rounded,
-                        color: selected ? AppColors.primary : AppColors.forCategory(p.category),
-                        size: 38,
-                      ),
-                    ),
-                  ),
-                );
-              }),
-              // "You are here" marker
-              Positioned(
-                left: constraints.maxWidth * 0.5 - 8,
-                top: constraints.maxHeight * 0.45 - 8,
-                child: Container(
-                  width: 16,
-                  height: 16,
-                  decoration: BoxDecoration(
-                    color: AppColors.info,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 3),
-                    boxShadow: [BoxShadow(color: AppColors.info.withOpacity(0.4), blurRadius: 8)],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   Widget _buildListSheet(ThemeData theme) {
     return Container(
       key: const ValueKey('list'),
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.32),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.32,
+      ),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 16, offset: const Offset(0, -4))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           const SizedBox(height: 10),
-          Container(width: 40, height: 4, decoration: BoxDecoration(color: theme.dividerColor, borderRadius: BorderRadius.circular(8))),
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: theme.dividerColor,
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -146,14 +199,24 @@ class _MapViewScreenState extends State<MapViewScreen> {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(18),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 16, offset: const Offset(0, 6))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.1),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: InkWell(
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(
             builder: (_) => PlaceDetailScreen(
-              name: p.name, area: p.area, category: p.category, rating: p.rating, reviewCount: p.reviewCount,
+              name: p.name,
+              area: p.area,
+              category: p.category,
+              rating: p.rating,
+              reviewCount: p.reviewCount,
             ),
           ),
         ),
@@ -163,10 +226,13 @@ class _MapViewScreenState extends State<MapViewScreen> {
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: AppColors.forCategory(p.category).withOpacity(0.16),
+                color: AppColors.forCategory(p.category).withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(Icons.storefront_rounded, color: AppColors.forCategory(p.category)),
+              child: Icon(
+                Icons.storefront_rounded,
+                color: AppColors.forCategory(p.category),
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -174,7 +240,10 @@ class _MapViewScreenState extends State<MapViewScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(p.name, style: theme.textTheme.titleMedium),
-                  Text('${p.area} · ${p.rating} ★ (${p.reviewCount})', style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12)),
+                  Text(
+                    '${p.area} · ${p.rating} ★ (${p.reviewCount})',
+                    style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
+                  ),
                 ],
               ),
             ),
@@ -188,29 +257,19 @@ class _MapViewScreenState extends State<MapViewScreen> {
   Widget _buildRow(ThemeData theme, _MapPlace p) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(Icons.location_on_rounded, color: AppColors.forCategory(p.category)),
+      leading: Icon(
+        Icons.location_on_rounded,
+        color: AppColors.forCategory(p.category),
+      ),
       title: Text(p.name, style: theme.textTheme.titleMedium),
-      subtitle: Text('${p.area} · ${p.rating} ★ (${p.reviewCount})', style: theme.textTheme.bodyMedium),
-      onTap: () => setState(() => _selected = p),
+      subtitle: Text(
+        '${p.area} · ${p.rating} ★ (${p.reviewCount})',
+        style: theme.textTheme.bodyMedium,
+      ),
+      onTap: () {
+        setState(() => _selected = p);
+        _mapController.move(p.location, 16.0);
+      },
     );
   }
-}
-
-class _GridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.primary.withOpacity(0.06)
-      ..strokeWidth = 1;
-    const step = 32.0;
-    for (double x = 0; x < size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-    }
-    for (double y = 0; y < size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
