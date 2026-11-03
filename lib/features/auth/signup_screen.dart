@@ -81,19 +81,32 @@ class _SignupScreenState extends State<SignupScreen> {
     });
 
     _debounce = Timer(
-      const Duration(milliseconds: 500),
-          () async {
-        await Future.delayed(
-          const Duration(milliseconds: 400),
-        );
+      const Duration(milliseconds: 400),
+      () async {
+        try {
+          final query = await FirebaseFirestore.instance
+              .collection('users')
+              .where('username', isEqualTo: cleaned)
+              .get();
 
-        if (!mounted) return;
+          if (!mounted) return;
 
-        setState(() {
-          _usernameStatus = _fakeTakenNames.contains(cleaned)
-              ? _UsernameStatus.taken
-              : _UsernameStatus.available;
-        });
+          final isTakenInFirestore = query.docs.isNotEmpty;
+          final isTakenInDemo = _fakeTakenNames.contains(cleaned);
+
+          setState(() {
+            _usernameStatus = (isTakenInFirestore || isTakenInDemo)
+                ? _UsernameStatus.taken
+                : _UsernameStatus.available;
+          });
+        } catch (_) {
+          if (!mounted) return;
+          setState(() {
+            _usernameStatus = _fakeTakenNames.contains(cleaned)
+                ? _UsernameStatus.taken
+                : _UsernameStatus.available;
+          });
+        }
       },
     );
   }

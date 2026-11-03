@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../shared/widgets/background.dart';
+import '../../shared/widgets/fb_reaction_picker.dart';
 import '../../shared/widgets/glass_container.dart';
 import '../review/create_post_screen.dart';
 import '../review/widgets/comment_sheet.dart';
@@ -17,6 +18,7 @@ class _Review {
   final List<String> mediaPaths;
   int up, down;
   _VoteState vote;
+  FbReactionType fbReaction;
   final List<Comment> comments;
 
   _Review({
@@ -32,6 +34,7 @@ class _Review {
     this.isReview = true,
     this.mediaPaths = const [],
     _VoteState? vote,
+    this.fbReaction = FbReactionType.none,
     List<Comment>? comments,
   })  : vote = vote ?? _VoteState.none,
         comments = comments ?? [];
@@ -243,15 +246,16 @@ class _FeedScreenState extends State<FeedScreen> {
     });
   }
 
-  void _toggleUp(_Review r) {
+  void _onReactionSelected(_Review r, FbReactionType type) {
     setState(() {
-      if (r.vote == _VoteState.up) {
+      if (r.fbReaction == type) {
+        r.fbReaction = FbReactionType.none;
         r.up--;
-        r.vote = _VoteState.none;
       } else {
-        if (r.vote == _VoteState.down) r.down--;
-        r.up++;
-        r.vote = _VoteState.up;
+        if (r.fbReaction == FbReactionType.none) {
+          r.up++;
+        }
+        r.fbReaction = type;
       }
     });
   }
@@ -335,7 +339,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   final review = visible[i];
                   return _PostCard(
                     review: review,
-                    onUp: () => _toggleUp(review),
+                    onReaction: (type) => _onReactionSelected(review, type),
                     onDown: () => _toggleDown(review),
                     onComment: () => _openComments(review),
                     onShare: () => _openShare(review),
@@ -565,11 +569,12 @@ class _TopBar extends StatelessWidget {
 
 class _PostCard extends StatelessWidget {
   final _Review review;
-  final VoidCallback onUp, onDown, onComment, onShare;
+  final ValueChanged<FbReactionType> onReaction;
+  final VoidCallback onDown, onComment, onShare;
 
   const _PostCard({
     required this.review,
-    required this.onUp,
+    required this.onReaction,
     required this.onDown,
     required this.onComment,
     required this.onShare,
@@ -669,21 +674,42 @@ class _PostCard extends StatelessWidget {
           if (review.mediaPaths.isNotEmpty) _buildMedia(context),
 
           const SizedBox(height: 4),
+
+          // ── Reaction Summary Bar (Facebook Style) ──
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                FbReactionSummary(
+                  activeTypes: review.fbReaction != FbReactionType.none
+                      ? [review.fbReaction, FbReactionType.like, FbReactionType.love]
+                      : const [FbReactionType.like, FbReactionType.love, FbReactionType.helpful],
+                  totalCount: review.up,
+                ),
+                GestureDetector(
+                  onTap: onComment,
+                  child: Text(
+                    '${review.comments.length} comments',
+                    style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
           Divider(height: 1, color: theme.dividerColor),
 
-          // ── Action bar: like, dislike, comment, share ──
+          // ── Action Bar: FB Reaction Button, Dislike, Comment, Share ──
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _barAction(
-                  context,
-                  icon: review.vote == _VoteState.up
-                      ? Icons.thumb_up_alt_rounded
-                      : Icons.thumb_up_alt_outlined,
-                  label: '${review.up}',
-                  color: review.vote == _VoteState.up ? AppColors.upvote : null,
-                  onTap: onUp,
+                FbReactionButton(
+                  currentReaction: review.fbReaction,
+                  reactionCount: 0,
+                  onReactionSelected: onReaction,
                 ),
                 _barAction(
                   context,
@@ -697,7 +723,7 @@ class _PostCard extends StatelessWidget {
                 _barAction(
                   context,
                   icon: Icons.mode_comment_outlined,
-                  label: '${review.comments.length}',
+                  label: 'Comment',
                   onTap: onComment,
                 ),
                 _barAction(

@@ -20,6 +20,7 @@ server.pid
 *.out
 *.pdf
 *.tex
+devtools_options.yaml
 
 # IntelliJ related
 *.iml
