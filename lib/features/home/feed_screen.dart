@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../shared/widgets/background.dart';
@@ -9,6 +10,7 @@ import '../profile/reviewer_profile_screen.dart';
 import '../review/create_post_screen.dart';
 import '../review/widgets/comment_sheet.dart';
 import '../review/widgets/share_sheet.dart';
+import 'map_view_screen.dart';
 
 enum _VoteState { none, up, down }
 
@@ -18,6 +20,7 @@ class _Review {
   double rating;
   final bool isReview; // true = Review (rating shown), false = plain Post
   final List<String> mediaPaths;
+  final LatLng location;
   int up, down;
   _VoteState vote;
   FbReactionType fbReaction;
@@ -33,12 +36,14 @@ class _Review {
     required this.rating,
     required this.up,
     required this.down,
+    LatLng? location,
     this.isReview = true,
     this.mediaPaths = const [],
     _VoteState? vote,
     FbReactionType? fbReaction,
     List<Comment>? comments,
-  })  : vote = vote ?? _VoteState.none,
+  })  : location = location ?? const LatLng(22.4716, 91.7877),
+        vote = vote ?? _VoteState.none,
         fbReaction = fbReaction ?? FbReactionType.none,
         comments = comments ?? [];
 }
@@ -769,18 +774,35 @@ class _PostCard extends StatelessWidget {
                       children: [
                         Text(review.name, style: theme.textTheme.titleMedium),
                         const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            Icon(Icons.location_on_rounded, size: 12, color: theme.textTheme.bodyMedium?.color),
-                            const SizedBox(width: 3),
-                            Expanded(
-                              child: Text(
-                                '${review.place} · ${review.timeAgo}',
-                                style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
-                                overflow: TextOverflow.ellipsis,
+                        GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => MapViewScreen(
+                                  initialLocation: review.location,
+                                  selectedPlaceName: review.place,
+                                ),
                               ),
-                            ),
-                          ],
+                            );
+                          },
+                          child: Row(
+                            children: [
+                              const Icon(Icons.location_on_rounded, size: 13, color: AppColors.primary),
+                              const SizedBox(width: 3),
+                              Expanded(
+                                child: Text(
+                                  '${review.place} · ${review.timeAgo} · 📍 Map',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    fontSize: 12,
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),

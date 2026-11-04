@@ -15,7 +15,14 @@ class _MapPlace {
 }
 
 class MapViewScreen extends StatefulWidget {
-  const MapViewScreen({super.key});
+  final LatLng? initialLocation;
+  final String? selectedPlaceName;
+
+  const MapViewScreen({
+    super.key,
+    this.initialLocation,
+    this.selectedPlaceName,
+  });
 
   @override
   State<MapViewScreen> createState() => _MapViewScreenState();
@@ -30,23 +37,48 @@ class _MapViewScreenState extends State<MapViewScreen> {
     _MapPlace('CU Food Court', 'University Area', 'Restaurant', 4.1, 98, LatLng(22.4750, 91.7910)),
     _MapPlace('Laptop Studio CU', 'Gadget Store', 'Gadget', 4.5, 85, LatLng(22.4680, 91.7850)),
     _MapPlace('Green Life Mess', '2 No. Gate', 'Mess', 4.5, 92, LatLng(22.4735, 91.7820)),
+    _MapPlace('Nasirabad Boys Mess', 'Nasirabad, Chattogram', 'Mess', 4.4, 64, LatLng(22.3600, 91.8200)),
+    _MapPlace('Kacchi Bhai GEC', 'GEC Circle', 'Restaurant', 4.8, 150, LatLng(22.3585, 91.8220)),
+    _MapPlace('Prabartak Girls Mess', 'Prabartak', 'Mess', 4.6, 78, LatLng(22.3620, 91.8280)),
+    _MapPlace('Al-Madina Mess', 'University Area', 'Mess', 4.0, 45, LatLng(22.4740, 91.7890)),
   ];
 
   _MapPlace? _selected;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.initialLocation != null) {
+      final initialName = widget.selectedPlaceName ?? 'Selected Location';
+      final found = _places.firstWhere(
+        (p) => p.name.toLowerCase() == initialName.toLowerCase(),
+        orElse: () => _MapPlace(
+          initialName,
+          'Tagged Location',
+          'Spot',
+          4.5,
+          1,
+          widget.initialLocation!,
+        ),
+      );
+      _selected = found;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final centerLatLng = widget.initialLocation ?? const LatLng(22.4716, 91.7877);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Nearby Places (Real Map)'),
+        title: Text(widget.selectedPlaceName != null ? widget.selectedPlaceName! : 'Nearby Places (Real Map)'),
         actions: [
           IconButton(
             icon: const Icon(Icons.my_location_rounded),
             onPressed: () {
-              // Recenter map on CU Campus
-              _mapController.move(const LatLng(22.4716, 91.7877), 15.0);
+              // Recenter map on CU Campus or Initial Location
+              _mapController.move(centerLatLng, 16.0);
             },
           ),
         ],
@@ -56,9 +88,9 @@ class _MapViewScreenState extends State<MapViewScreen> {
           // REAL OPENSTREETMAP INTERACTIVE MAP
           FlutterMap(
             mapController: _mapController,
-            options: const MapOptions(
-              initialCenter: LatLng(22.4716, 91.7877), // CU Campus Center
-              initialZoom: 15.0,
+            options: MapOptions(
+              initialCenter: centerLatLng,
+              initialZoom: widget.initialLocation != null ? 16.5 : 15.0,
               minZoom: 10.0,
               maxZoom: 18.0,
             ),
@@ -69,11 +101,11 @@ class _MapViewScreenState extends State<MapViewScreen> {
               ),
               MarkerLayer(
                 markers: [
-                  // User Location Marker
+                  // User / Target Location Pin
                   Marker(
-                    point: const LatLng(22.4716, 91.7877),
-                    width: 44,
-                    height: 44,
+                    point: centerLatLng,
+                    width: 50,
+                    height: 50,
                     child: Container(
                       decoration: BoxDecoration(
                         color: AppColors.info.withValues(alpha: 0.25),
@@ -82,7 +114,7 @@ class _MapViewScreenState extends State<MapViewScreen> {
                       ),
                       child: const Center(
                         child: CircleAvatar(
-                          radius: 7,
+                          radius: 8,
                           backgroundColor: AppColors.info,
                         ),
                       ),
@@ -93,15 +125,15 @@ class _MapViewScreenState extends State<MapViewScreen> {
                     final selected = _selected == p;
                     return Marker(
                       point: p.location,
-                      width: selected ? 52 : 42,
-                      height: selected ? 52 : 42,
+                      width: selected ? 56 : 42,
+                      height: selected ? 56 : 42,
                       child: GestureDetector(
                         onTap: () {
                           setState(() => _selected = selected ? null : p);
-                          _mapController.move(p.location, 16.0);
+                          _mapController.move(p.location, 16.5);
                         },
                         child: AnimatedScale(
-                          scale: selected ? 1.2 : 1.0,
+                          scale: selected ? 1.25 : 1.0,
                           duration: const Duration(milliseconds: 150),
                           child: Container(
                             padding: const EdgeInsets.all(6),
@@ -121,7 +153,7 @@ class _MapViewScreenState extends State<MapViewScreen> {
                             child: const Icon(
                               Icons.location_on_rounded,
                               color: Colors.white,
-                              size: 24,
+                              size: 26,
                             ),
                           ),
                         ),
@@ -268,7 +300,7 @@ class _MapViewScreenState extends State<MapViewScreen> {
       ),
       onTap: () {
         setState(() => _selected = p);
-        _mapController.move(p.location, 16.0);
+        _mapController.move(p.location, 16.5);
       },
     );
   }
