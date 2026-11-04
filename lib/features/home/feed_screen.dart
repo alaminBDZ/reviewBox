@@ -256,14 +256,24 @@ class _FeedScreenState extends State<FeedScreen> {
 
   void _onReactionSelected(_Review r, FbReactionType type) {
     setState(() {
+      // 1. If user previously disliked (downvoted), clear the dislike
+      if (r.vote == _VoteState.down) {
+        if (r.down > 0) r.down--;
+        r.vote = _VoteState.none;
+      }
+
+      // 2. If user taps the exact same reaction they already have -> toggle off
       if (r.fbReaction == type) {
         r.fbReaction = FbReactionType.none;
-        r.up--;
+        r.vote = _VoteState.none;
+        if (r.up > 0) r.up--;
       } else {
+        // 3. If user is adding a reaction for the first time -> increment up count
         if (r.fbReaction == FbReactionType.none) {
           r.up++;
         }
         r.fbReaction = type;
+        r.vote = _VoteState.up;
       }
     });
   }
@@ -289,11 +299,17 @@ class _FeedScreenState extends State<FeedScreen> {
 
   void _toggleDown(_Review r) {
     setState(() {
+      // 1. If user currently has an upvote/reaction, clear it
+      if (r.fbReaction != FbReactionType.none || r.vote == _VoteState.up) {
+        if (r.up > 0) r.up--;
+        r.fbReaction = FbReactionType.none;
+      }
+
+      // 2. Toggle downvote state
       if (r.vote == _VoteState.down) {
-        r.down--;
+        if (r.down > 0) r.down--;
         r.vote = _VoteState.none;
       } else {
-        if (r.vote == _VoteState.up) r.up--;
         r.down++;
         r.vote = _VoteState.down;
       }
