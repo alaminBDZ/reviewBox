@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -5,6 +6,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/constants/app_colors.dart';
 import '../../shared/widgets/custom_button.dart';
 import '../../shared/widgets/custom_text_field.dart';
+
+enum _UsernameStatus { idle, checking, available, taken }
 
 class EditProfileScreen extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -21,6 +24,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late TextEditingController _bioCtrl;
   late TextEditingController _dobCtrl;
   late TextEditingController _phoneCtrl;
+  _UsernameStatus _usernameStatus = _UsernameStatus.available;
+  Timer? _debounce;
   bool _isLoading = false;
 
   @override
@@ -35,12 +40,48 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _nameCtrl.dispose();
     _usernameCtrl.dispose();
     _bioCtrl.dispose();
     _dobCtrl.dispose();
     _phoneCtrl.dispose();
     super.dispose();
+  }
+
+  void _onUsernameChanged(String value) {
+    _debounce?.cancel();
+    final cleaned = value.trim().toLowerCase();
+    final initialUsername = (widget.userData['username'] ?? '').toString().toLowerCase();
+
+    if (cleaned == initialUsername) {
+      setState(() => _usernameStatus = _UsernameStatus.available);
+      return;
+    }
+
+    if (cleaned.length < 3) {
+      setState(() => _usernameStatus = _UsernameStatus.idle);
+      return;
+    }
+
+    setState(() => _usernameStatus = _UsernameStatus.checking);
+
+    _debounce = Timer(const Duration(milliseconds: 400), () async {
+      try {
+        final query = await FirebaseFirestore.instance
+            .collection('users')
+            .where('username', isEqualTo: cleaned)
+            .get();
+
+        if (!mounted) return;
+        setState(() {
+          _usernameStatus = query.docs.isNotEmpty ? _UsernameStatus.taken : _UsernameStatus.available;
+        });
+      } catch (_) {
+        if (!mounted) return;
+        setState(() => _usernameStatus = _UsernameStatus.available);
+      }
+    });
   }
 
   Future<void> _selectDate(BuildContext context) async {
@@ -61,6 +102,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Future<void> _saveProfile() async {
     if (!_formKey.currentState!.validate()) return;
 
+    if (_usernameStatus == _UsernameStatus.taken) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please choose a unique available username.')),
+      );
+      return;
+    }
+
     setState(() => _isLoading = true);
     try {
       final user = FirebaseAuth.instance.currentUser;
@@ -68,7 +116,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         // Update Auth Display Name
         await user.updateDisplayName(_nameCtrl.text.trim());
 
-        // Update or Set Firestore Document (merge ensures it works even for demo/new users)
+        // Update or Set Firestore Document
         await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
           'name': _nameCtrl.text.trim(),
           'username': _usernameCtrl.text.trim().toLowerCase(),
@@ -84,7 +132,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           Navigator.pop(context);
         }
       } else {
-        // Fallback for offline/guest demo user
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Profile updated for demo mode!')),
@@ -182,8 +229,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 controller: _usernameCtrl,
                 hint: 'e.g. alamin_24',
                 icon: Icons.alternate_email_rounded,
+                onChanged: _onUsernameChanged,
                 validator: (v) => (v == null || v.trim().isEmpty) ? 'Username is required' : null,
               ),
+              _buildUsernameHint(),
               const SizedBox(height: 18),
 
               Text('Bio / Department', style: theme.textTheme.titleMedium),
@@ -223,6 +272,68 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildUsernameHint() {
+    String text;
+    Color color;
+    IconData icon;
+
+    switch (_usernameStatus) {
+      case _UsernameStatus.available:
+        text = '✓ "@${_usernameCtrl.text.trim().toLowerCase()}" is UNIQUE & Available!';
+        color = AppColors.success;
+        icon = Icons.check_circle_rounded;
+        break;
+
+      case _UsernameStatus.taken:
+        text = '✗ "@${_usernameCtrl.text.trim().toLowerCase()}" is already TAKEN!';
+        color = AppColors.error;
+        icon = Icons.cancel_rounded;
+        break;
+
+      case _UsernameStatus.checking:
+        text = '⚡ Checking uniqueness in Cloud Firestore...';
+        color = AppColors.primary;
+        icon = Icons.sync_rounded;
+        break;
+
+      case _UsernameStatus.idle:
+        return const Padding(
+          padding: EdgeInsets.only(top: 4, left: 4),
+          child: Text(
+            'Type at least 3 characters for real-time verification',
+            style: TextStyle(fontSize: 11, color: Colors.grey),
+          ),
+        );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, left: 2),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 6),
+            Text(
+              text,
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
         ),
       ),
     );

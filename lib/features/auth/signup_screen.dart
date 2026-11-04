@@ -512,38 +512,60 @@ class _SignupScreenState extends State<SignupScreen> {
   Widget _buildUsernameHint(ThemeData theme) {
     String text;
     Color color;
+    IconData icon;
 
     switch (_usernameStatus) {
       case _UsernameStatus.available:
-        text = 'Username is available';
+        text = '✓ "@${_usernameCtrl.text.trim().toLowerCase()}" is UNIQUE & Available!';
         color = AppColors.success;
+        icon = Icons.check_circle_rounded;
         break;
 
       case _UsernameStatus.taken:
-        text = 'Username is already taken';
+        text = '✗ "@${_usernameCtrl.text.trim().toLowerCase()}" is already TAKEN!';
         color = AppColors.error;
+        icon = Icons.cancel_rounded;
         break;
 
       case _UsernameStatus.checking:
-        text = 'Checking availability...';
-        color = theme.textTheme.bodyMedium?.color ?? Colors.grey;
+        text = '⚡ Checking uniqueness in Cloud Firestore...';
+        color = AppColors.primary;
+        icon = Icons.sync_rounded;
         break;
 
       case _UsernameStatus.idle:
-        return const SizedBox(height: 4);
+        return const Padding(
+          padding: EdgeInsets.only(top: 4, left: 4),
+          child: Text(
+            'Type at least 3 characters for real-time verification',
+            style: TextStyle(fontSize: 11, color: Colors.grey),
+          ),
+        );
     }
 
     return Padding(
-      padding: const EdgeInsets.only(
-        top: 6,
-        left: 4,
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: color,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
+      padding: const EdgeInsets.only(top: 6, left: 2),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 6),
+            Text(
+              text,
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
         ),
       ),
     );
