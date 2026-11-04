@@ -5,6 +5,7 @@ import '../../core/constants/app_colors.dart';
 import '../../shared/widgets/background.dart';
 import '../../shared/widgets/fb_reaction_picker.dart';
 import '../../shared/widgets/glass_container.dart';
+import '../profile/reviewer_profile_screen.dart';
 import '../review/create_post_screen.dart';
 import '../review/widgets/comment_sheet.dart';
 import '../review/widgets/share_sheet.dart';
@@ -603,37 +604,72 @@ class _PostCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
             child: Row(
               children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: const BoxDecoration(
-                    gradient: AppColors.primaryGradient,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(review.avatarLetter,
+                GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ReviewerProfileScreen(
+                          reviewerName: review.name,
+                          avatarLetter: review.avatarLetter,
+                          location: review.place,
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: const BoxDecoration(
+                      gradient: AppColors.primaryGradient,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      review.avatarLetter,
                       style: const TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(review.name, style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          Icon(Icons.location_on_rounded, size: 12, color: theme.textTheme.bodyMedium?.color),
-                          const SizedBox(width: 3),
-                          Expanded(
-                            child: Text('${review.place} · ${review.timeAgo}',
-                                style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
-                                overflow: TextOverflow.ellipsis),
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ReviewerProfileScreen(
+                            reviewerName: review.name,
+                            avatarLetter: review.avatarLetter,
+                            location: review.place,
                           ),
-                        ],
-                      ),
-                    ],
+                        ),
+                      );
+                    },
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(review.name, style: theme.textTheme.titleMedium),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            Icon(Icons.location_on_rounded, size: 12, color: theme.textTheme.bodyMedium?.color),
+                            const SizedBox(width: 3),
+                            Expanded(
+                              child: Text(
+                                '${review.place} · ${review.timeAgo}',
+                                style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 Container(

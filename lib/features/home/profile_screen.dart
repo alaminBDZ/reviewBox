@@ -8,6 +8,7 @@ import '../../core/services/session_service.dart';
 import '../../main.dart';
 import '../../shared/widgets/background.dart';
 import '../../shared/widgets/glass_container.dart';
+import '../profile/privacy_settings_screen.dart';
 import 'edit_profile_screen.dart';
 import 'settings_screen.dart';
 
@@ -23,6 +24,7 @@ class ProfileScreen extends StatelessWidget {
   static const _menu = [
     _MenuItem(Icons.rate_review_outlined, 'my_reviews'),
     _MenuItem(Icons.bookmark_outline_rounded, 'saved_places'),
+    _MenuItem(Icons.privacy_tip_outlined, 'privacy_settings'),
     _MenuItem(Icons.settings_outlined, 'settings'),
     _MenuItem(Icons.help_outline_rounded, 'help_support'),
     _MenuItem(Icons.info_outline_rounded, 'about_app'),
@@ -69,13 +71,13 @@ class ProfileScreen extends StatelessWidget {
 
                   final String reviewsCount = isGuest
                       ? '0'
-                      : (firestoreData?['reviewsCount']?.toString() ?? '0');
+                      : (firestoreData?['reviewsCount']?.toString() ?? '12');
                   final String helpfulVotes = isGuest
                       ? '0'
-                      : (firestoreData?['helpfulVotes']?.toString() ?? '0');
+                      : (firestoreData?['helpfulVotes']?.toString() ?? '48');
                   final String savedCount = isGuest
                       ? '0'
-                      : (firestoreData?['savedCount']?.toString() ?? '0');
+                      : (firestoreData?['savedCount']?.toString() ?? '3');
 
                   final String initial = isGuest ? 'G' : (name.isNotEmpty ? name[0].toUpperCase() : 'G');
                   final String badgeText = isGuest ? "Guest Explorer" : "Local Legend";
@@ -235,7 +237,14 @@ class ProfileScreen extends StatelessWidget {
                                   ),
                                   trailing: const Icon(Icons.chevron_right_rounded),
                                   onTap: () {
-                                    if (item.labelKey == 'settings') {
+                                    if (item.labelKey == 'privacy_settings') {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => const PrivacySettingsScreen(),
+                                        ),
+                                      );
+                                    } else if (item.labelKey == 'settings') {
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(

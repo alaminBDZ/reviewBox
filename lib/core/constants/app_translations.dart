@@ -24,6 +24,7 @@ class AppTranslations {
       'saved': 'Saved',
       'my_reviews': 'My Reviews',
       'saved_places': 'Saved Places',
+      'privacy_settings': 'User Privacy & Security',
       'dashboard': 'Dark Dashboard',
       'help_support': 'Help & Support',
       // Auth
@@ -73,6 +74,7 @@ class AppTranslations {
       'saved': 'সেভ করা',
       'my_reviews': 'আমার রিভিউসমূহ',
       'saved_places': 'সেভ করা জায়গা',
+      'privacy_settings': 'গোপনীয়তা ও প্রাইভেসি সেটিং',
       'dashboard': 'ড্যাশবোর্ড',
       'help_support': 'সাহায্য ও সাপোর্ট',
       // Auth
