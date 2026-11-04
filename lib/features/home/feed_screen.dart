@@ -13,8 +13,9 @@ import '../review/widgets/share_sheet.dart';
 enum _VoteState { none, up, down }
 
 class _Review {
-  final String name, place, category, caption, avatarLetter, timeAgo;
-  final double rating;
+  final String name, place, category, avatarLetter, timeAgo;
+  String caption;
+  double rating;
   final bool isReview; // true = Review (rating shown), false = plain Post
   final List<String> mediaPaths;
   int up, down;
@@ -262,6 +263,25 @@ class _FeedScreenState extends State<FeedScreen> {
     });
   }
 
+  void _editPost(_Review r, String newCaption, double newRating) {
+    setState(() {
+      r.caption = newCaption;
+      r.rating = newRating;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Post updated successfully!')),
+    );
+  }
+
+  void _deletePost(_Review r) {
+    setState(() {
+      _reviews.removeWhere((item) => item == r);
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Post deleted successfully!')),
+    );
+  }
+
   void _toggleDown(_Review r) {
     setState(() {
       if (r.vote == _VoteState.down) {
@@ -345,6 +365,8 @@ class _FeedScreenState extends State<FeedScreen> {
                     onDown: () => _toggleDown(review),
                     onComment: () => _openComments(review),
                     onShare: () => _openShare(review),
+                    onEdit: (caption, rating) => _editPost(review, caption, rating),
+                    onDelete: () => _deletePost(review),
                   );
                 },
               ),
@@ -572,7 +594,8 @@ class _TopBar extends StatelessWidget {
 class _PostCard extends StatelessWidget {
   final _Review review;
   final ValueChanged<FbReactionType> onReaction;
-  final VoidCallback onDown, onComment, onShare;
+  final VoidCallback onDown, onComment, onShare, onDelete;
+  final Function(String newCaption, double newRating) onEdit;
 
   const _PostCard({
     required this.review,
@@ -580,7 +603,98 @@ class _PostCard extends StatelessWidget {
     required this.onDown,
     required this.onComment,
     required this.onShare,
+    required this.onEdit,
+    required this.onDelete,
   });
+
+  void _showEditPostDialog(BuildContext context) {
+    final captionCtrl = TextEditingController(text: review.caption);
+    double editRating = review.rating;
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Edit Post / Review'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (review.isReview) ...[
+                    const Text('Rating', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: List.generate(5, (i) {
+                        return GestureDetector(
+                          onTap: () => setDialogState(() => editRating = (i + 1).toDouble()),
+                          child: Icon(
+                            i < editRating ? Icons.star_rounded : Icons.star_border_rounded,
+                            color: AppColors.star,
+                            size: 28,
+                          ),
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+                  const Text('Caption', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: captionCtrl,
+                    maxLines: 4,
+                    decoration: const InputDecoration(hintText: 'Edit your review text...'),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    if (captionCtrl.text.trim().isNotEmpty) {
+                      onEdit(captionCtrl.text.trim(), editRating);
+                      Navigator.pop(context);
+                    }
+                  },
+                  child: const Text('Save Changes'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _confirmDeletePost(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Delete Post?'),
+          content: const Text('Are you sure you want to delete this post/review? This action cannot be undone.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                onDelete();
+                Navigator.pop(context);
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   bool _isVideo(String path) {
     final l = path.toLowerCase();
@@ -680,6 +794,38 @@ class _PostCard extends StatelessWidget {
                   ),
                   child: Text(review.category,
                       style: TextStyle(color: catColor, fontWeight: FontWeight.w700, fontSize: 11)),
+                ),
+                PopupMenuButton<String>(
+                  icon: const Icon(Icons.more_vert_rounded, color: Colors.grey, size: 20),
+                  onSelected: (value) {
+                    if (value == 'edit') {
+                      _showEditPostDialog(context);
+                    } else if (value == 'delete') {
+                      _confirmDeletePost(context);
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    const PopupMenuItem(
+                      value: 'edit',
+                      child: Row(
+                        children: [
+                          Icon(Icons.edit_outlined, size: 18),
+                          SizedBox(width: 8),
+                          Text('Edit Post'),
+                        ],
+                      ),
+                    ),
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error),
+                          SizedBox(width: 8),
+                          Text('Delete Post', style: TextStyle(color: AppColors.error)),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
