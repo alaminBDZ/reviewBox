@@ -2,19 +2,43 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../shared/widgets/fb_reaction_picker.dart';
+
+class CommentReply {
+  final String id;
+  final String name;
+  String text;
+  final String time;
+
+  CommentReply({
+    String? id,
+    required this.name,
+    required this.text,
+    required this.time,
+  }) : id = id ?? 'r_${DateTime.now().millisecondsSinceEpoch}';
+}
 
 class Comment {
   final String id;
   final String name;
   String text;
   final String time;
+  int likeCount;
+  bool isLiked;
+  FbReactionType reaction;
+  final List<CommentReply> replies;
 
   Comment({
     String? id,
     required this.name,
     required this.text,
     required this.time,
-  }) : id = id ?? 'c_${DateTime.now().millisecondsSinceEpoch}';
+    this.likeCount = 0,
+    this.isLiked = false,
+    this.reaction = FbReactionType.none,
+    List<CommentReply>? replies,
+  })  : id = id ?? 'c_${DateTime.now().millisecondsSinceEpoch}',
+        replies = replies ?? [];
 }
 
 /// Opens as a draggable bottom sheet. Pass in a title (review name) and
@@ -51,23 +75,42 @@ class _CommentSheet extends StatefulWidget {
 class _CommentSheetState extends State<_CommentSheet> {
   late final List<Comment> _comments = List.of(widget.initialComments);
   final _controller = TextEditingController();
+  final _focusNode = FocusNode();
+  Comment? _replyingTo;
 
   void _post() {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
-    setState(() {
-      _comments.insert(
-        0,
-        Comment(
-          id: 'c_${DateTime.now().millisecondsSinceEpoch}',
-          name: 'You',
-          text: text,
-          time: 'Just now',
-        ),
-      );
-    });
+
+    if (_replyingTo != null) {
+      // Add nested reply to target comment
+      setState(() {
+        _replyingTo!.replies.add(
+          CommentReply(
+            name: 'You',
+            text: text,
+            time: 'Just now',
+          ),
+        );
+        _replyingTo = null;
+      });
+    } else {
+      // Add root comment
+      setState(() {
+        _comments.insert(
+          0,
+          Comment(
+            id: 'c_${DateTime.now().millisecondsSinceEpoch}',
+            name: 'You',
+            text: text,
+            time: 'Just now',
+          ),
+        );
+      });
+    }
+
     _controller.clear();
-    FocusScope.of(context).unfocus();
+    _focusNode.unfocus();
   }
 
   void _editComment(Comment comment, String newText) {
@@ -88,9 +131,23 @@ class _CommentSheetState extends State<_CommentSheet> {
     );
   }
 
+  void _startReply(Comment comment) {
+    setState(() {
+      _replyingTo = comment;
+    });
+    _focusNode.requestFocus();
+  }
+
+  void _cancelReply() {
+    setState(() {
+      _replyingTo = null;
+    });
+  }
+
   @override
   void dispose() {
     _controller.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -100,7 +157,7 @@ class _CommentSheetState extends State<_CommentSheet> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return DraggableScrollableSheet(
-      initialChildSize: 0.75,
+      initialChildSize: 0.78,
       minChildSize: 0.5,
       maxChildSize: 0.95,
       expand: false,
@@ -160,17 +217,46 @@ class _CommentSheetState extends State<_CommentSheet> {
                             controller: scrollController,
                             padding: const EdgeInsets.all(18),
                             itemCount: _comments.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 16),
+                            separatorBuilder: (_, __) => const SizedBox(height: 18),
                             itemBuilder: (_, i) => _CommentTile(
                               comment: _comments[i],
                               onEdit: (text) => _editComment(_comments[i], text),
                               onDelete: () => _deleteComment(_comments[i]),
+                              onReply: () => _startReply(_comments[i]),
                             ),
                           ),
                   ),
                   const Divider(height: 1),
+
+                  // REPLYING TO BANNER
+                  if (_replyingTo != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      color: AppColors.primary.withValues(alpha: 0.12),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.reply_rounded, size: 16, color: AppColors.primary),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Replying to @${_replyingTo!.name}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: _cancelReply,
+                            child: const Icon(Icons.close_rounded, size: 18, color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    ),
+
                   Padding(
-                    padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottomInset),
+                    padding: EdgeInsets.fromLTRB(16, 10, 16, 12 + bottomInset),
                     child: Row(
                       children: [
                         const CircleAvatar(
@@ -182,10 +268,13 @@ class _CommentSheetState extends State<_CommentSheet> {
                         Expanded(
                           child: TextField(
                             controller: _controller,
+                            focusNode: _focusNode,
                             textInputAction: TextInputAction.send,
                             onSubmitted: (_) => _post(),
                             decoration: InputDecoration(
-                              hintText: 'Write a comment...',
+                              hintText: _replyingTo != null
+                                  ? 'Write a reply to ${_replyingTo!.name}...'
+                                  : 'Write a comment...',
                               filled: true,
                               fillColor: theme.scaffoldBackgroundColor,
                               contentPadding: const EdgeInsets.symmetric(
@@ -228,19 +317,42 @@ class _CommentSheetState extends State<_CommentSheet> {
   }
 }
 
-class _CommentTile extends StatelessWidget {
+class _CommentTile extends StatefulWidget {
   final Comment comment;
   final ValueChanged<String> onEdit;
   final VoidCallback onDelete;
+  final VoidCallback onReply;
 
   const _CommentTile({
     required this.comment,
     required this.onEdit,
     required this.onDelete,
+    required this.onReply,
   });
 
+  @override
+  State<_CommentTile> createState() => _CommentTileState();
+}
+
+class _CommentTileState extends State<_CommentTile> {
+  void _toggleReaction(FbReactionType type) {
+    setState(() {
+      if (widget.comment.reaction == type) {
+        widget.comment.reaction = FbReactionType.none;
+        widget.comment.isLiked = false;
+        if (widget.comment.likeCount > 0) widget.comment.likeCount--;
+      } else {
+        if (widget.comment.reaction == FbReactionType.none) {
+          widget.comment.likeCount++;
+        }
+        widget.comment.reaction = type;
+        widget.comment.isLiked = true;
+      }
+    });
+  }
+
   void _showEditDialog(BuildContext context) {
-    final editCtrl = TextEditingController(text: comment.text);
+    final editCtrl = TextEditingController(text: widget.comment.text);
     showDialog(
       context: context,
       builder: (context) {
@@ -259,7 +371,7 @@ class _CommentTile extends StatelessWidget {
             ElevatedButton(
               onPressed: () {
                 if (editCtrl.text.trim().isNotEmpty) {
-                  onEdit(editCtrl.text.trim());
+                  widget.onEdit(editCtrl.text.trim());
                   Navigator.pop(context);
                 }
               },
@@ -285,7 +397,7 @@ class _CommentTile extends StatelessWidget {
             ),
             ElevatedButton(
               onPressed: () {
-                onDelete();
+                widget.onDelete();
                 Navigator.pop(context);
               },
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
@@ -300,61 +412,119 @@ class _CommentTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
+    final c = widget.comment;
+
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        CircleAvatar(
-          radius: 18,
-          backgroundColor: AppColors.primary.withValues(alpha: 0.15),
-          child: Text(
-            comment.name.isNotEmpty ? comment.name[0].toUpperCase() : '?',
-            style: const TextStyle(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w700,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: AppColors.primary.withValues(alpha: 0.15),
+              child: Text(
+                c.name.isNotEmpty ? c.name[0].toUpperCase() : '?',
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(comment.name, style: theme.textTheme.titleMedium),
-                  const SizedBox(width: 8),
-                  Text(
-                    comment.time,
-                    style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
+                  Row(
+                    children: [
+                      Text(c.name, style: theme.textTheme.titleMedium),
+                      const SizedBox(width: 8),
+                      Text(
+                        c.time,
+                        style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
+                      ),
+                      const Spacer(),
+                      PopupMenuButton<String>(
+                        icon: const Icon(Icons.more_horiz_rounded, size: 18, color: Colors.grey),
+                        onSelected: (value) {
+                          if (value == 'edit') {
+                            _showEditDialog(context);
+                          } else if (value == 'delete') {
+                            _confirmDelete(context);
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          const PopupMenuItem(
+                            value: 'edit',
+                            child: Row(
+                              children: [
+                                Icon(Icons.edit_outlined, size: 18),
+                                SizedBox(width: 8),
+                                Text('Edit Comment'),
+                              ],
+                            ),
+                          ),
+                          const PopupMenuItem(
+                            value: 'delete',
+                            child: Row(
+                              children: [
+                                Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error),
+                                SizedBox(width: 8),
+                                Text('Delete Comment', style: TextStyle(color: AppColors.error)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  const Spacer(),
-                  PopupMenuButton<String>(
-                    icon: const Icon(Icons.more_horiz_rounded, size: 18, color: Colors.grey),
-                    onSelected: (value) {
-                      if (value == 'edit') {
-                        _showEditDialog(context);
-                      } else if (value == 'delete') {
-                        _confirmDelete(context);
-                      }
-                    },
-                    itemBuilder: (context) => [
-                      const PopupMenuItem(
-                        value: 'edit',
+                  const SizedBox(height: 2),
+                  Text(c.text, style: theme.textTheme.bodyLarge),
+                  const SizedBox(height: 8),
+
+                  // COMMENT REACTION & REPLY ACTION ROW
+                  Row(
+                    children: [
+                      // Like / React Button
+                      GestureDetector(
+                        onTap: () => _toggleReaction(FbReactionType.like),
                         child: Row(
                           children: [
-                            Icon(Icons.edit_outlined, size: 18),
-                            SizedBox(width: 8),
-                            Text('Edit Comment'),
+                            Icon(
+                              c.isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                              size: 16,
+                              color: c.isLiked ? AppColors.error : Colors.grey,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              c.likeCount > 0 ? '${c.likeCount}' : 'Like',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: c.isLiked ? AppColors.error : Colors.grey,
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                      const PopupMenuItem(
-                        value: 'delete',
-                        child: Row(
+                      const SizedBox(width: 18),
+
+                      // Reply Button
+                      GestureDetector(
+                        onTap: widget.onReply,
+                        child: const Row(
                           children: [
-                            Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error),
-                            SizedBox(width: 8),
-                            Text('Delete Comment', style: TextStyle(color: AppColors.error)),
+                            Icon(Icons.reply_rounded, size: 16, color: Colors.grey),
+                            SizedBox(width: 4),
+                            Text(
+                              'Reply',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.grey,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -362,11 +532,62 @@ class _CommentTile extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 2),
-              Text(comment.text, style: theme.textTheme.bodyLarge),
-            ],
-          ),
+            ),
+          ],
         ),
+
+        // NESTED REPLIES LIST
+        if (c.replies.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(left: 42, top: 10),
+            child: Column(
+              children: c.replies.map((r) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CircleAvatar(
+                        radius: 14,
+                        backgroundColor: AppColors.secondary.withValues(alpha: 0.18),
+                        child: Text(
+                          r.name[0].toUpperCase(),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.secondary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  r.name,
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  r.time,
+                                  style: const TextStyle(fontSize: 10, color: Colors.grey),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(r.text, style: const TextStyle(fontSize: 13)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
       ],
     );
   }
