@@ -32,6 +32,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
   }
 
   Future<void> _pickPhoto() async {
+    setState(() => _picking = true);
     final String? imagePath = await Navigator.push<String>(
       context,
       MaterialPageRoute(builder: (_) => const GoogleCameraScreen()),
@@ -42,6 +43,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
         _mediaPaths.add(imagePath);
       });
     }
+    if (mounted) setState(() => _picking = false);
   }
 
   Future<void> _submit() async {

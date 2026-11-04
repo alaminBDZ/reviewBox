@@ -1,0 +1,132 @@
+\documentclass{beamer}
+\usetheme{Madrid}
+\usecolortheme{default}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+\title[LinAlg \& Opt]{Linear Algebra and Optimization}
+\subtitle{A Step-by-Step Technical Guide}
+\author{Claude Code Agent}
+\date{\today}
+
+\begin{document}
+
+% --- Title Page ---
+\begin{frame}
+    \titlepage
+\end{frame}
+
+% --- Table of Contents ---
+\begin{frame}{Outline}
+    \tableofcontents
+\end{frame}
+
+% --- Section 1: Linear Algebra ---
+\section{Linear Algebra Fundamentals}
+
+\begin{frame}{The Building Blocks}
+    \begin{itemize}
+        \item \textbf{Vectors:} The basic unit of linear algebra. A vector $\mathbf{v} \in \mathbb{R}^n$ represents a point or a direction in $n$-dimensional space.
+        \item \textbf{Matrices:} A matrix $A \in \mathbb{R}^{m \times n}$ acts as a \textbf{linear transformation} that maps a vector from $\mathbb{R}^n$ to $\mathbb{R}^m$.
+        \item \textbf{Linear Combinations:} $\mathbf{w} = c_1\mathbf{v}_1 + c_2\mathbf{v}_2 + \dots + c_n\mathbf{v}_n$. This is the basis for spans and basis vectors.
+    \end{itemize}
+    \vfill
+    \begin{exampleblock}{Quick Example}
+        A simple 2D transformation (scaling by 2):
+        $\begin{pmatrix} 2 & 0 \\ 0 & 2 \end{pmatrix} \begin{pmatrix} x \\ y \end{pmatrix} = \begin{pmatrix} 2x \\ 2y \end{pmatrix}$
+    \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Eigen-decomposition}
+    One of the most powerful tools in optimization is understanding the "characteristic" directions of a matrix.
+    \vfill
+    \textbf{The Eigenvalue Equation:}
+    \[ A\mathbf{v} = \lambda\mathbf{v} \]
+    \begin{itemize}
+        \item $\mathbf{v}$: The \textbf{eigenvector} (direction that remains unchanged).
+        \item $\lambda$: The \textbf{eigenvalue} (scale factor along that direction).
+    \end{itemize}
+    \vfill
+    \textbf{Why it matters:} In optimization, the eigenvalues of the \textit{Hessian matrix} tell us if a critical point is a minimum, maximum, or saddle point.
+\end{frame}
+
+% --- Section 2: Optimization ---
+\section{Optimization Theory}
+
+\begin{frame}{The Optimization Problem}
+    Mathematically, optimization is defined as:
+    \begin{block}{Standard Form}
+        \begin{align*}
+            \min_{\mathbf{x} \in \mathcal{X}} \quad & f(\mathbf{x}) \\
+            \text{s.t.} \quad & g_i(\mathbf{x}) \le 0, \quad i=1, \dots, m \\
+            & h_j(\mathbf{x}) = 0, \quad j=1, \dots, p
+        \end{align*}
+    \end{block}
+    \begin{itemize}
+        \item $f(\mathbf{x})$: The \textbf{Objective Function}.
+        \item $g_i(\mathbf{x})$: Inequality constraints.
+        \item $h_j(\mathbf{x})$: Equality constraints.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Gradient Descent: The Workhorse}
+    For unconstrained problems, we move in the direction of the steepest descent.
+    \vfill
+    \textbf{The Update Rule:}
+    \[ \mathbf{x}_{k+1} = \mathbf{x}_k - \alpha \nabla f(\mathbf{x}_k) \]
+    \begin{itemize}
+        \item $\nabla f(\mathbf{x})$: The gradient (vector of partial derivatives).
+        \item $\alpha$: The step size (learning rate).
+    \end{itemize}
+    \vfill
+    \begin{exampleblock}{Worked Example}
+        Minimize $f(x) = x^2$.
+        $\nabla f(x) = 2x$. If $x_0 = 1, \alpha = 0.1$:
+        $x_1 = 1 - 0.1(2) = 0.8 \rightarrow x_2 = 0.8 - 0.1(1.6) = 0.64 \dots \rightarrow 0$
+    \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Constrained Optimization: Lagrange Multipliers}
+    When we have equality constraints $h(\mathbf{x}) = 0$, we use the Lagrangian:
+    \[ \mathcal{L}(\mathbf{x}, \lambda) = f(\mathbf{x}) + \lambda h(\mathbf{x}) \]
+    \vfill
+    \textbf{The Optimality Condition:}
+    The optimum occurs where the gradient of the Lagrangian is zero:
+    \[ \nabla_{\mathbf{x}} \mathcal{L} = 0 \quad \text{and} \quad \nabla_{\lambda} \mathcal{L} = 0 \]
+    \vfill
+    \textbf{Intuition:} The gradient of the objective function must be parallel to the gradient of the constraint.
+\end{frame}
+
+% --- Section 3: The Synergy ---
+\section{The Synergy}
+
+\begin{frame}{The Hessian and Convexity}
+    To ensure a minimum is \textbf{global}, we look at the second-order derivative (the Hessian matrix $H$):
+    \[ H_{ij} = \frac{\partial^2 f}{\partial x_i \partial x_j} \]
+    \vfill
+    \begin{itemize}
+        \item If $H$ is \textbf{Positive Definite} (all $\lambda > 0$), the function is \textbf{strictly convex}.
+        \item For convex functions, any local minimum is a global minimum.
+    \end{itemize}
+    \vfill
+    \centering
+    \textit{Linear Algebra (Eigenvalues) $\rightarrow$ Optimization (Convergence Guarantees)}
+\end{frame}
+
+\begin{frame}{Conclusion}
+    \begin{itemize}
+        \item \textbf{Linear Algebra} provides the geometry and the tools to describe high-dimensional space.
+        \item \textbf{Optimization} uses those tools to find the most efficient solution.
+        \item Together, they form the backbone of Modern AI, Robotics, and Financial Engineering.
+    \end{itemize}
+    \vfill
+    \centering
+    \textbf{\Huge Questions?}
+\end{frame}
+
+\end{document}

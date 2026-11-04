@@ -34,9 +34,10 @@ class _Review {
     this.isReview = true,
     this.mediaPaths = const [],
     _VoteState? vote,
-    this.fbReaction = FbReactionType.none,
+    FbReactionType? fbReaction,
     List<Comment>? comments,
   })  : vote = vote ?? _VoteState.none,
+        fbReaction = fbReaction ?? FbReactionType.none,
         comments = comments ?? [];
 }
 

@@ -20,6 +20,9 @@ server.pid
 *.out
 *.pdf
 *.tex
+*.nav
+*.snm
+*.toc
 devtools_options.yaml
 
 # IntelliJ related

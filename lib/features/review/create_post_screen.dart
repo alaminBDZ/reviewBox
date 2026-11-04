@@ -50,6 +50,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }
 
   Future<void> _pickMedia() async {
+    setState(() => _picking = true);
     final String? imagePath = await Navigator.push<String>(
       context,
       MaterialPageRoute(builder: (_) => const GoogleCameraScreen()),
@@ -60,6 +61,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         _mediaPaths.add(imagePath);
       });
     }
+    if (mounted) setState(() => _picking = false);
   }
 
   void _removeMedia(int index) {
