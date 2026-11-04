@@ -122,7 +122,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
               child: Column(
                 children: [
                   SwitchListTile(
-                    activeColor: AppColors.primary,
+                    activeTrackColor: AppColors.primary,
                     secondary: const Icon(Icons.lock_outline_rounded, color: AppColors.primary),
                     title: const Text('Private Profile', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                     subtitle: const Text(
@@ -134,7 +134,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                   ),
                   const Divider(height: 1, indent: 56),
                   SwitchListTile(
-                    activeColor: AppColors.primary,
+                    activeTrackColor: AppColors.primary,
                     secondary: const Icon(Icons.contact_mail_outlined, color: AppColors.primary),
                     title: const Text('Show Contact Email / Phone', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                     subtitle: const Text(
@@ -146,7 +146,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                   ),
                   const Divider(height: 1, indent: 56),
                   SwitchListTile(
-                    activeColor: AppColors.primary,
+                    activeTrackColor: AppColors.primary,
                     secondary: const Icon(Icons.person_add_outlined, color: AppColors.primary),
                     title: const Text('Allow Follow Requests', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                     subtitle: const Text(
@@ -158,7 +158,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                   ),
                   const Divider(height: 1, indent: 56),
                   SwitchListTile(
-                    activeColor: AppColors.primary,
+                    activeTrackColor: AppColors.primary,
                     secondary: const Icon(Icons.circle_notifications_outlined, color: AppColors.primary),
                     title: const Text('Show Activity Status', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                     subtitle: const Text(

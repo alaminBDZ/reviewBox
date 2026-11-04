@@ -24,7 +24,7 @@ class ReviewerProfileScreen extends StatefulWidget {
 class _ReviewerProfileScreenState extends State<ReviewerProfileScreen> {
   bool _isFollowing = false;
   int _followersCount = 142;
-  int _followingCount = 38;
+  final int _followingCount = 38;
   bool _isLoading = false;
 
   @override
