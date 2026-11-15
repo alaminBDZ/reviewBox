@@ -214,7 +214,7 @@ class TailwindRatingMeter extends StatelessWidget {
   }
 }
 
-/// Interactive Tailwind & Sass Star Picker with score labels and glow feedback.
+/// Interactive 1-5 Star Rating Animation with golden yellow fill and bounce feedback.
 class TailwindStarPicker extends StatelessWidget {
   final double rating;
   final ValueChanged<double> onChanged;
@@ -224,7 +224,7 @@ class TailwindStarPicker extends StatelessWidget {
     super.key,
     required this.rating,
     required this.onChanged,
-    this.size = 36,
+    this.size = 38,
   });
 
   String _getRatingLabel(double r) {
@@ -238,6 +238,8 @@ class TailwindStarPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const Color goldenYellow = Color(0xFFFBBF24);
+
     return Column(
       children: [
         Row(
@@ -245,43 +247,120 @@ class TailwindStarPicker extends StatelessWidget {
           children: List.generate(5, (i) {
             final starVal = (i + 1).toDouble();
             final filled = starVal <= rating;
-            return GestureDetector(
+            return _AnimatedStarButton(
+              index: i,
+              isFilled: filled,
+              size: size,
               onTap: () => onChanged(starVal),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Icon(
-                  filled ? Icons.star_rounded : Icons.star_border_rounded,
-                  color: filled ? AppColors.star : Colors.grey.shade400,
-                  size: size,
-                ),
-              ),
             );
           }),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 200),
           child: Container(
             key: ValueKey(rating),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
             decoration: BoxDecoration(
               color: rating > 0
-                  ? AppColors.primary.withValues(alpha: 0.12)
+                  ? goldenYellow.withValues(alpha: 0.15)
                   : Colors.grey.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: rating > 0 ? goldenYellow.withValues(alpha: 0.4) : Colors.transparent,
+              ),
             ),
             child: Text(
               _getRatingLabel(rating),
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: rating > 0 ? AppColors.primary : Colors.grey,
+                color: rating > 0 ? const Color(0xFFD97706) : Colors.grey,
               ),
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _AnimatedStarButton extends StatefulWidget {
+  final int index;
+  final bool isFilled;
+  final double size;
+  final VoidCallback onTap;
+
+  const _AnimatedStarButton({
+    required this.index,
+    required this.isFilled,
+    required this.size,
+    required this.onTap,
+  });
+
+  @override
+  State<_AnimatedStarButton> createState() => _AnimatedStarButtonState();
+}
+
+class _AnimatedStarButtonState extends State<_AnimatedStarButton> with SingleTickerProviderStateMixin {
+  late AnimationController _animController;
+  late Animation<double> _scaleAnim;
+
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 320),
+    );
+
+    _scaleAnim = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.35).chain(CurveTween(curve: Curves.easeOutCubic)), weight: 50),
+      TweenSequenceItem(tween: Tween(begin: 1.35, end: 1.0).chain(CurveTween(curve: Curves.easeInBack)), weight: 50),
+    ]).animate(_animController);
+  }
+
+  @override
+  void didUpdateWidget(_AnimatedStarButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isFilled && !oldWidget.isFilled) {
+      _animController.forward(from: 0.0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
+
+  void _handleTap() {
+    _animController.forward(from: 0.0);
+    widget.onTap();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const Color goldenYellow = Color(0xFFFBBF24);
+
+    return GestureDetector(
+      onTap: _handleTap,
+      child: AnimatedBuilder(
+        animation: _scaleAnim,
+        builder: (context, child) {
+          return Transform.scale(
+            scale: _scaleAnim.value,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              child: Icon(
+                widget.isFilled ? Icons.star_rounded : Icons.star_border_rounded,
+                color: widget.isFilled ? goldenYellow : Colors.grey.shade400,
+                size: widget.size,
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
