@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../core/constants/app_colors.dart';
 
 enum AppLogoSize { small, medium, large, xlarge }
 
-/// Aesthetic, unique logo for ReviewBox app.
-/// Combines a 3D layered review bubble and star badge inside a glossy emerald-teal gradient.
+/// Signature Purple 'R' Box Logo for ReviewBox.
+/// Features a 3D rich purple & deep violet container with golden trim,
+/// a stylized bold white 'R' letter mark, and an integrated golden star badge.
 class AppLogo extends StatefulWidget {
   final AppLogoSize size;
   final bool showText;
@@ -78,16 +78,16 @@ class _AppLogoState extends State<AppLogo> with SingleTickerProviderStateMixin {
     }
   }
 
-  double get _iconSize {
+  double get _fontSize {
     switch (widget.size) {
       case AppLogoSize.small:
-        return 20;
+        return 22;
       case AppLogoSize.medium:
-        return 32;
+        return 34;
       case AppLogoSize.large:
-        return 48;
+        return 50;
       case AppLogoSize.xlarge:
-        return 64;
+        return 66;
     }
   }
 
@@ -107,8 +107,15 @@ class _AppLogoState extends State<AppLogo> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final dim = _dimension;
+
+    // Signature Purple & Golden Colors
+    const Color purpleVibrant = Color(0xFF7C3AED);
+    const Color deepViolet = Color(0xFF4C1D95);
+    const Color goldenYellow = Color(0xFFFBBF24);
+    const Color softWhite = Color(0xFFFAFAFA);
+
     final textStyle = TextStyle(
-      color: widget.textColor ?? Colors.white,
+      color: widget.textColor ?? softWhite,
       fontSize: widget.size == AppLogoSize.xlarge
           ? 34
           : widget.size == AppLogoSize.large
@@ -130,18 +137,26 @@ class _AppLogoState extends State<AppLogo> with SingleTickerProviderStateMixin {
             width: dim,
             height: dim,
             decoration: BoxDecoration(
-              gradient: AppColors.primaryGradient,
+              gradient: const LinearGradient(
+                colors: [purpleVibrant, deepViolet],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
               borderRadius: BorderRadius.circular(_borderRadius),
+              border: Border.all(
+                color: goldenYellow.withValues(alpha: 0.75),
+                width: widget.size == AppLogoSize.small ? 1.2 : 2.0,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.45),
-                  blurRadius: widget.size == AppLogoSize.xlarge ? 36 : 22,
-                  spreadRadius: 2,
+                  color: purpleVibrant.withValues(alpha: 0.5),
+                  blurRadius: widget.size == AppLogoSize.xlarge ? 36 : 20,
+                  spreadRadius: 1,
                   offset: const Offset(0, 8),
                 ),
                 BoxShadow(
-                  color: AppColors.secondary.withValues(alpha: 0.3),
-                  blurRadius: 16,
+                  color: goldenYellow.withValues(alpha: 0.25),
+                  blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
               ],
@@ -149,61 +164,61 @@ class _AppLogoState extends State<AppLogo> with SingleTickerProviderStateMixin {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                // Background subtle glass geometric pattern
+                // Glass Geometric Ring Accent
                 Positioned(
                   top: -dim * 0.15,
                   right: -dim * 0.15,
                   child: Container(
-                    width: dim * 0.6,
-                    height: dim * 0.6,
+                    width: dim * 0.55,
+                    height: dim * 0.55,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.18),
+                      color: Colors.white.withValues(alpha: 0.15),
                     ),
                   ),
                 ),
 
-                // Main Logo Icon: Distinctive Review Box Symbol
-                // Layered Chat bubble + Star
+                // Signature Bold 'R' Letter Icon
                 Center(
-                  child: SizedBox(
-                    width: _iconSize * 1.2,
-                    height: _iconSize * 1.2,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Icon(
-                          Icons.chat_bubble_rounded,
-                          color: Colors.white.withValues(alpha: 0.95),
-                          size: _iconSize * 1.05,
-                        ),
-                        Positioned(
-                          top: _iconSize * 0.15,
-                          child: Icon(
-                            Icons.star_rounded,
-                            color: AppColors.star,
-                            size: _iconSize * 0.58,
-                          ),
+                  child: Text(
+                    'R',
+                    style: TextStyle(
+                      fontFamily: 'serif',
+                      fontSize: _fontSize,
+                      fontWeight: FontWeight.w900,
+                      color: softWhite,
+                      height: 1.0,
+                      shadows: [
+                        Shadow(
+                          color: Colors.black.withValues(alpha: 0.4),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
                         ),
                       ],
                     ),
                   ),
                 ),
 
-                // Corner check mark badge
+                // Integrated Golden Star Badge
                 Positioned(
-                  bottom: dim * 0.12,
+                  top: dim * 0.12,
                   right: dim * 0.12,
                   child: Container(
-                    padding: EdgeInsets.all(dim * 0.04),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
+                    padding: EdgeInsets.all(dim * 0.03),
+                    decoration: BoxDecoration(
+                      color: goldenYellow,
                       shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.25),
+                          blurRadius: 4,
+                        ),
+                      ],
                     ),
                     child: Icon(
-                      Icons.check_rounded,
-                      color: AppColors.primaryDark,
-                      size: _iconSize * 0.28,
+                      Icons.star_rounded,
+                      color: deepViolet,
+                      size: _fontSize * 0.28,
                     ),
                   ),
                 ),
@@ -229,7 +244,7 @@ class _AppLogoState extends State<AppLogo> with SingleTickerProviderStateMixin {
           Text(
             'Real Reviews. Better Choices.',
             style: TextStyle(
-              color: (widget.textColor ?? Colors.white).withValues(alpha: 0.75),
+              color: (widget.textColor ?? softWhite).withValues(alpha: 0.75),
               fontSize: 14,
               fontWeight: FontWeight.w600,
             ),
@@ -238,7 +253,7 @@ class _AppLogoState extends State<AppLogo> with SingleTickerProviderStateMixin {
           Text(
             'By Students. For Students.',
             style: TextStyle(
-              color: (widget.textColor ?? Colors.white).withValues(alpha: 0.55),
+              color: (widget.textColor ?? softWhite).withValues(alpha: 0.55),
               fontSize: 12,
             ),
           ),

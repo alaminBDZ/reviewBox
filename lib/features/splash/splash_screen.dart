@@ -295,7 +295,15 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                                 CircleAvatar(
                                                   radius: 12,
                                                   backgroundColor: purpleVibrant,
-                                                  child: Icon(Icons.rate_review_rounded, size: 14, color: softWhite),
+                                                  child: Text(
+                                                    'R',
+                                                    style: TextStyle(
+                                                      fontFamily: 'serif',
+                                                      fontSize: 14,
+                                                      fontWeight: FontWeight.w900,
+                                                      color: softWhite,
+                                                    ),
+                                                  ),
                                                 ),
                                                 SizedBox(width: 8),
                                                 Text(
@@ -369,10 +377,23 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                     child: Stack(
                                       alignment: Alignment.center,
                                       children: [
-                                        const Icon(
-                                          Icons.star_rounded,
-                                          color: goldenYellow,
-                                          size: 42,
+                                        const Text(
+                                          'R',
+                                          style: TextStyle(
+                                            fontFamily: 'serif',
+                                            fontSize: 44,
+                                            fontWeight: FontWeight.w900,
+                                            color: softWhite,
+                                          ),
+                                        ),
+                                        const Positioned(
+                                          top: 14,
+                                          right: 28,
+                                          child: Icon(
+                                            Icons.star_rounded,
+                                            color: goldenYellow,
+                                            size: 16,
+                                          ),
                                         ),
                                         Positioned(
                                           bottom: 12,
