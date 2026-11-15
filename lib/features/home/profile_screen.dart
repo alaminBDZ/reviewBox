@@ -8,6 +8,7 @@ import '../../core/services/session_service.dart';
 import '../../main.dart';
 import '../../shared/widgets/background.dart';
 import '../../shared/widgets/glass_container.dart';
+import '../profile/about_reviewbox_screen.dart';
 import '../profile/privacy_settings_screen.dart';
 import 'edit_profile_screen.dart';
 import 'settings_screen.dart';
@@ -249,6 +250,13 @@ class ProfileScreen extends StatelessWidget {
                                         context,
                                         MaterialPageRoute(
                                           builder: (context) => const SettingsScreen(),
+                                        ),
+                                      );
+                                    } else if (item.labelKey == 'about_app') {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => const AboutReviewBoxScreen(),
                                         ),
                                       );
                                     }

@@ -7,6 +7,7 @@ import '../../core/network/graphql_client.dart';
 import '../../core/services/session_service.dart';
 import '../../core/services/theme_service.dart';
 import '../../main.dart';
+import '../profile/about_reviewbox_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -398,14 +399,11 @@ class SettingsScreen extends StatelessWidget {
                 icon: Icons.info_outline,
                 title: AppTranslations.translate('about_app', currentLang),
                 onTap: () {
-                  showAboutDialog(
-                    context: context,
-                    applicationName: AppTranslations.translate('app_title', currentLang),
-                    applicationVersion: '1.0.0',
-                    applicationIcon: const Icon(Icons.info, color: AppColors.primary),
-                    children: const [
-                      Text('A professional local mess, restaurant, and gadget review app.'),
-                    ],
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const AboutReviewBoxScreen(),
+                    ),
                   );
                 },
               ),
