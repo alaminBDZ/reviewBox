@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 enum AppLogoSize { small, medium, large, xlarge }
 
 /// Signature Purple 'R' Box Logo for ReviewBox.
-/// Features a 3D rich purple & deep violet container with golden trim,
-/// a stylized bold white 'R' letter mark, and an integrated golden star badge.
+/// Uses the official asset "Purple R Box Review Icon.png" from assets/images/
+/// with a dynamic fallback vector render.
 class AppLogo extends StatefulWidget {
   final AppLogoSize size;
   final bool showText;
@@ -104,14 +104,86 @@ class _AppLogoState extends State<AppLogo> with SingleTickerProviderStateMixin {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final dim = _dimension;
-
-    // Signature Purple & Golden Colors
+  Widget _buildFallbackVectorLogo(double dim) {
     const Color purpleVibrant = Color(0xFF7C3AED);
     const Color deepViolet = Color(0xFF4C1D95);
     const Color goldenYellow = Color(0xFFFBBF24);
+    const Color softWhite = Color(0xFFFAFAFA);
+
+    return Container(
+      width: dim,
+      height: dim,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [purpleVibrant, deepViolet],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(_borderRadius),
+        border: Border.all(
+          color: goldenYellow.withValues(alpha: 0.75),
+          width: widget.size == AppLogoSize.small ? 1.2 : 2.0,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: purpleVibrant.withValues(alpha: 0.5),
+            blurRadius: widget.size == AppLogoSize.xlarge ? 36 : 20,
+            spreadRadius: 1,
+            offset: const Offset(0, 8),
+          ),
+          BoxShadow(
+            color: goldenYellow.withValues(alpha: 0.25),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Center(
+            child: Text(
+              'R',
+              style: TextStyle(
+                fontFamily: 'serif',
+                fontSize: _fontSize,
+                fontWeight: FontWeight.w900,
+                color: softWhite,
+                height: 1.0,
+                shadows: [
+                  Shadow(
+                    color: Colors.black.withValues(alpha: 0.4),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            top: dim * 0.12,
+            right: dim * 0.12,
+            child: Container(
+              padding: EdgeInsets.all(dim * 0.03),
+              decoration: const BoxDecoration(
+                color: goldenYellow,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.star_rounded,
+                color: deepViolet,
+                size: _fontSize * 0.28,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dim = _dimension;
     const Color softWhite = Color(0xFFFAFAFA);
 
     final textStyle = TextStyle(
@@ -137,92 +209,24 @@ class _AppLogoState extends State<AppLogo> with SingleTickerProviderStateMixin {
             width: dim,
             height: dim,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [purpleVibrant, deepViolet],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
               borderRadius: BorderRadius.circular(_borderRadius),
-              border: Border.all(
-                color: goldenYellow.withValues(alpha: 0.75),
-                width: widget.size == AppLogoSize.small ? 1.2 : 2.0,
-              ),
               boxShadow: [
                 BoxShadow(
-                  color: purpleVibrant.withValues(alpha: 0.5),
-                  blurRadius: widget.size == AppLogoSize.xlarge ? 36 : 20,
-                  spreadRadius: 1,
-                  offset: const Offset(0, 8),
-                ),
-                BoxShadow(
-                  color: goldenYellow.withValues(alpha: 0.25),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
+                  color: const Color(0xFF7C3AED).withValues(alpha: 0.45),
+                  blurRadius: widget.size == AppLogoSize.xlarge ? 32 : 18,
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // Glass Geometric Ring Accent
-                Positioned(
-                  top: -dim * 0.15,
-                  right: -dim * 0.15,
-                  child: Container(
-                    width: dim * 0.55,
-                    height: dim * 0.55,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.15),
-                    ),
-                  ),
-                ),
-
-                // Signature Bold 'R' Letter Icon
-                Center(
-                  child: Text(
-                    'R',
-                    style: TextStyle(
-                      fontFamily: 'serif',
-                      fontSize: _fontSize,
-                      fontWeight: FontWeight.w900,
-                      color: softWhite,
-                      height: 1.0,
-                      shadows: [
-                        Shadow(
-                          color: Colors.black.withValues(alpha: 0.4),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // Integrated Golden Star Badge
-                Positioned(
-                  top: dim * 0.12,
-                  right: dim * 0.12,
-                  child: Container(
-                    padding: EdgeInsets.all(dim * 0.03),
-                    decoration: BoxDecoration(
-                      color: goldenYellow,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.25),
-                          blurRadius: 4,
-                        ),
-                      ],
-                    ),
-                    child: Icon(
-                      Icons.star_rounded,
-                      color: deepViolet,
-                      size: _fontSize * 0.28,
-                    ),
-                  ),
-                ),
-              ],
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(_borderRadius),
+              child: Image.asset(
+                'assets/images/purple_r_box_logo.png',
+                width: dim,
+                height: dim,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => _buildFallbackVectorLogo(dim),
+              ),
             ),
           ),
         );

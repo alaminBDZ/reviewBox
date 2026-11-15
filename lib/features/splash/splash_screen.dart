@@ -292,17 +292,13 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                           children: [
                                             const Row(
                                               children: [
-                                                CircleAvatar(
-                                                  radius: 12,
-                                                  backgroundColor: purpleVibrant,
-                                                  child: Text(
-                                                    'R',
-                                                    style: TextStyle(
-                                                      fontFamily: 'serif',
-                                                      fontSize: 14,
-                                                      fontWeight: FontWeight.w900,
-                                                      color: softWhite,
-                                                    ),
+                                                ClipRRect(
+                                                  borderRadius: BorderRadius.all(Radius.circular(8)),
+                                                  child: Image(
+                                                    image: AssetImage('assets/images/purple_r_box_logo.png'),
+                                                    width: 24,
+                                                    height: 24,
+                                                    fit: BoxFit.cover,
                                                   ),
                                                 ),
                                                 SizedBox(width: 8),
