@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/services/session_service.dart';
 import '../../../shared/widgets/fb_reaction_picker.dart';
 
 class CommentReply {
@@ -73,10 +74,32 @@ class _CommentSheet extends StatefulWidget {
 }
 
 class _CommentSheetState extends State<_CommentSheet> {
-  late final List<Comment> _comments = List.of(widget.initialComments);
+  // Use the caller's list directly so comments added, edited, or deleted here
+  // are still visible (and correctly counted) when the sheet is closed.
+  late final List<Comment> _comments = widget.initialComments;
   final _controller = TextEditingController();
   final _focusNode = FocusNode();
   Comment? _replyingTo;
+
+  String _currentUserName = 'You';
+  bool _isAdmin = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserPermissions();
+  }
+
+  Future<void> _loadUserPermissions() async {
+    final name = await SessionService.getCurrentUserName();
+    final admin = await SessionService.isAdmin();
+    if (mounted) {
+      setState(() {
+        _currentUserName = name;
+        _isAdmin = admin;
+      });
+    }
+  }
 
   void _post() {
     final text = _controller.text.trim();
@@ -87,7 +110,7 @@ class _CommentSheetState extends State<_CommentSheet> {
       setState(() {
         _replyingTo!.replies.add(
           CommentReply(
-            name: 'You',
+            name: _currentUserName,
             text: text,
             time: 'Just now',
           ),
@@ -101,7 +124,7 @@ class _CommentSheetState extends State<_CommentSheet> {
           0,
           Comment(
             id: 'c_${DateTime.now().millisecondsSinceEpoch}',
-            name: 'You',
+            name: _currentUserName,
             text: text,
             time: 'Just now',
           ),
@@ -114,6 +137,16 @@ class _CommentSheetState extends State<_CommentSheet> {
   }
 
   void _editComment(Comment comment, String newText) {
+    final isOwner = comment.name == 'You' ||
+        (_currentUserName.isNotEmpty && comment.name.trim().toLowerCase() == _currentUserName.trim().toLowerCase());
+
+    if (!isOwner && !_isAdmin) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Forbidden: You can only edit your own comments unless you are an admin.')),
+      );
+      return;
+    }
+
     setState(() {
       comment.text = newText;
     });
@@ -123,6 +156,16 @@ class _CommentSheetState extends State<_CommentSheet> {
   }
 
   void _deleteComment(Comment comment) {
+    final isOwner = comment.name == 'You' ||
+        (_currentUserName.isNotEmpty && comment.name.trim().toLowerCase() == _currentUserName.trim().toLowerCase());
+
+    if (!isOwner && !_isAdmin) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Forbidden: You can only delete your own comments unless you are an admin.')),
+      );
+      return;
+    }
+
     setState(() {
       _comments.removeWhere((c) => c.id == comment.id);
     });
@@ -220,6 +263,8 @@ class _CommentSheetState extends State<_CommentSheet> {
                             separatorBuilder: (_, __) => const SizedBox(height: 18),
                             itemBuilder: (_, i) => _CommentTile(
                               comment: _comments[i],
+                              currentUserName: _currentUserName,
+                              isAdmin: _isAdmin,
                               onEdit: (text) => _editComment(_comments[i], text),
                               onDelete: () => _deleteComment(_comments[i]),
                               onReply: () => _startReply(_comments[i]),
@@ -319,12 +364,16 @@ class _CommentSheetState extends State<_CommentSheet> {
 
 class _CommentTile extends StatefulWidget {
   final Comment comment;
+  final String currentUserName;
+  final bool isAdmin;
   final ValueChanged<String> onEdit;
   final VoidCallback onDelete;
   final VoidCallback onReply;
 
   const _CommentTile({
     required this.comment,
+    required this.currentUserName,
+    required this.isAdmin,
     required this.onEdit,
     required this.onDelete,
     required this.onReply,
@@ -335,6 +384,14 @@ class _CommentTile extends StatefulWidget {
 }
 
 class _CommentTileState extends State<_CommentTile> {
+  bool get isMyComment {
+    if (widget.comment.name == 'You') return true;
+    if (widget.currentUserName.isEmpty) return false;
+    return widget.comment.name.trim().toLowerCase() == widget.currentUserName.trim().toLowerCase();
+  }
+
+  bool get canModify => isMyComment || widget.isAdmin;
+
   void _toggleReaction(FbReactionType type) {
     setState(() {
       if (widget.comment.reaction == type) {
@@ -452,29 +509,49 @@ class _CommentTileState extends State<_CommentTile> {
                             _showEditDialog(context);
                           } else if (value == 'delete') {
                             _confirmDelete(context);
+                          } else if (value == 'report') {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Comment reported.')),
+                            );
                           }
                         },
                         itemBuilder: (context) => [
-                          const PopupMenuItem(
-                            value: 'edit',
-                            child: Row(
-                              children: [
-                                Icon(Icons.edit_outlined, size: 18),
-                                SizedBox(width: 8),
-                                Text('Edit Comment'),
-                              ],
+                          if (canModify) ...[
+                            PopupMenuItem(
+                              value: 'edit',
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.edit_outlined, size: 18),
+                                  const SizedBox(width: 8),
+                                  Text(widget.isAdmin && !isMyComment ? 'Edit (Admin)' : 'Edit Comment'),
+                                ],
+                              ),
                             ),
-                          ),
-                          const PopupMenuItem(
-                            value: 'delete',
-                            child: Row(
-                              children: [
-                                Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error),
-                                SizedBox(width: 8),
-                                Text('Delete Comment', style: TextStyle(color: AppColors.error)),
-                              ],
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    widget.isAdmin && !isMyComment ? 'Delete (Admin)' : 'Delete Comment',
+                                    style: const TextStyle(color: AppColors.error),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
+                          ] else ...[
+                            const PopupMenuItem(
+                              value: 'report',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.flag_outlined, size: 18),
+                                  SizedBox(width: 8),
+                                  Text('Report Comment'),
+                                ],
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ],

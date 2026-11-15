@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../constants/app_colors.dart';
+import 'tailwind_theme.dart';
 
 class AppTheme {
   AppTheme._();
@@ -12,21 +12,21 @@ class AppTheme {
     final isDark = brightness == Brightness.dark;
 
     final textPrimary =
-    isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+        isDark ? TailwindColors.slate100 : TailwindColors.slate900;
     final textSecondary =
-    isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
-    final surface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+        isDark ? TailwindColors.slate400 : TailwindColors.slate600;
+    final surface = isDark ? TailwindColors.slate900 : Colors.white;
     final background =
-    isDark ? AppColors.darkBackground : AppColors.lightBackground;
-    final divider = isDark ? AppColors.darkDivider : AppColors.lightDivider;
+        isDark ? TailwindColors.slate950 : TailwindColors.slate50;
+    final divider = isDark ? TailwindColors.slate800 : TailwindColors.slate200;
 
     final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
+      seedColor: TailwindColors.emerald500,
       brightness: brightness,
     ).copyWith(
-      primary: AppColors.primary,
-      secondary: AppColors.accent,
-      error: AppColors.error,
+      primary: TailwindColors.emerald500,
+      secondary: TailwindColors.teal600,
+      error: TailwindColors.rose500,
       surface: surface,
     );
 
@@ -90,20 +90,20 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(TailwindRadius.xl2),
           side: BorderSide(color: divider),
         ),
       ),
 
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: TailwindColors.emerald500,
           foregroundColor: Colors.white,
           minimumSize: const Size.fromHeight(56),
           elevation: 0,
           shadowColor: Colors.transparent,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(TailwindRadius.xl2),
           ),
           textStyle: const TextStyle(
             fontSize: 16,
@@ -115,11 +115,11 @@ class AppTheme {
 
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
-          side: const BorderSide(color: AppColors.primary, width: 1.6),
+          foregroundColor: TailwindColors.emerald500,
+          side: const BorderSide(color: TailwindColors.emerald500, width: 1.6),
           minimumSize: const Size.fromHeight(56),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(TailwindRadius.xl2),
           ),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
@@ -127,7 +127,7 @@ class AppTheme {
 
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.primary,
+          foregroundColor: TailwindColors.emerald500,
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
@@ -136,30 +136,30 @@ class AppTheme {
         filled: true,
         fillColor: surface,
         contentPadding:
-        const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         hintStyle: TextStyle(color: textSecondary, fontWeight: FontWeight.w400),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(TailwindRadius.xl2),
           borderSide: BorderSide(color: divider),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(TailwindRadius.xl2),
           borderSide: BorderSide(color: divider),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.8),
+          borderRadius: BorderRadius.circular(TailwindRadius.xl2),
+          borderSide: const BorderSide(color: TailwindColors.emerald500, width: 1.8),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.error, width: 1.4),
+          borderRadius: BorderRadius.circular(TailwindRadius.xl2),
+          borderSide: const BorderSide(color: TailwindColors.rose500, width: 1.4),
         ),
       ),
 
       chipTheme: ChipThemeData(
         backgroundColor: surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(30),
+          borderRadius: BorderRadius.circular(TailwindRadius.full),
         ),
         side: BorderSide(color: divider),
         labelStyle: const TextStyle(fontWeight: FontWeight.w600),
@@ -168,7 +168,7 @@ class AppTheme {
 
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surface,
-        indicatorColor: AppColors.primary.withOpacity(0.15),
+        indicatorColor: TailwindColors.emerald500.withValues(alpha: 0.15),
         elevation: 0,
         height: 70,
         labelTextStyle: WidgetStateProperty.all(
@@ -177,23 +177,23 @@ class AppTheme {
       ),
 
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: AppColors.primary,
+        backgroundColor: TailwindColors.emerald500,
         foregroundColor: Colors.white,
         elevation: 6,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(TailwindRadius.xl2),
         ),
       ),
 
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: isDark ? AppColors.lightTextPrimary : AppColors.darkSurface,
-        contentTextStyle: const TextStyle(
-          color: Colors.white,
+        backgroundColor: isDark ? TailwindColors.slate100 : TailwindColors.slate900,
+        contentTextStyle: TextStyle(
+          color: isDark ? TailwindColors.slate900 : Colors.white,
           fontWeight: FontWeight.w600,
         ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(TailwindRadius.xl),
         ),
       ),
     );

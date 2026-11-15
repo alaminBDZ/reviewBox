@@ -29,8 +29,9 @@ class _FiltersScreenState extends State<FiltersScreen> {
   }
 
   void _apply() {
+    final messenger = ScaffoldMessenger.of(context);
     Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.showSnackBar(
       const SnackBar(content: Text('Filters applied.')),
     );
   }

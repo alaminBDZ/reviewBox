@@ -31,6 +31,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
     if (user != null && !user.isAnonymous) {
       try {
         final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+        if (!mounted) return;
         if (doc.exists && doc.data() != null) {
           final data = doc.data()!;
           setState(() {

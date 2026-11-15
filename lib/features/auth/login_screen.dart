@@ -4,6 +4,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/services/session_service.dart';
+import '../../shared/widgets/app_logo.dart';
 import '../home/home_screen.dart';
 import 'signup_screen.dart';
 
@@ -295,19 +296,7 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 const SizedBox(height: 40),
 
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: const BoxDecoration(
-                    gradient: AppColors.primaryGradient,
-                    borderRadius: BorderRadius.all(Radius.circular(22)),
-                  ),
-                  child: const Icon(
-                    Icons.rate_review_rounded,
-                    color: Colors.white,
-                    size: 36,
-                  ),
-                ),
+                const AppLogo(size: AppLogoSize.medium),
 
                 const SizedBox(height: 28),
 
@@ -408,7 +397,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       email: 'demo@reviewbox.com',
                       isGuest: true,
                     );
-                    if (!mounted) return;
+                    if (!context.mounted) return;
                     Navigator.pushAndRemoveUntil(
                       context,
                       MaterialPageRoute(builder: (_) => const HomeScreen()),

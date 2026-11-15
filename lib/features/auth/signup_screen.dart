@@ -226,6 +226,8 @@ class _SignupScreenState extends State<SignupScreen> {
         _loading = false;
       });
 
+      final messenger = ScaffoldMessenger.of(context);
+
       // Go to Home Screen
       Navigator.pushAndRemoveUntil(
         context,
@@ -235,7 +237,7 @@ class _SignupScreenState extends State<SignupScreen> {
             (route) => false,
       );
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(
           content: Text(
             'Account created successfully!',

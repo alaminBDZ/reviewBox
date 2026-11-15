@@ -9,7 +9,17 @@ class _SearchResult {
   final double rating;
   final int reviewCount;
   final double distanceKm;
-  const _SearchResult(this.name, this.area, this.category, this.rating, this.reviewCount, this.distanceKm);
+  final List<String> tags;
+
+  const _SearchResult(
+    this.name,
+    this.area,
+    this.category,
+    this.rating,
+    this.reviewCount,
+    this.distanceKm, [
+    this.tags = const [],
+  ]);
 }
 
 class SearchScreen extends StatefulWidget {
@@ -23,28 +33,65 @@ class _SearchScreenState extends State<SearchScreen> {
   final _controller = TextEditingController();
   String _category = 'All';
   int _currentPage = 1;
-  static const int _pageSize = 4;
+  static const int _pageSize = 6;
 
   static const _categories = ['All', 'Messes', 'Food', 'Accommodation', 'Gadgets'];
 
+  static const _popularSuggestions = [
+    'Shams Mess',
+    'Kacchi Bhai',
+    'CU Food Court',
+    'Laptop Studio',
+    'Green Life Mess',
+    'Prabartak Girls Mess',
+    '#FastWifi',
+    '#BudgetFriendly',
+    '#CleanFood',
+    '#StudentDiscount',
+  ];
+
+  final List<String> _recentSearches = ['Shams Mess', 'Kacchi Bhai', '#FastWifi'];
+
   static const _allResults = [
-    _SearchResult('Laptop Studio CU', 'Gadget Store', 'Gadgets', 4.5, 85, 0.6),
-    _SearchResult('Tech Point', 'Gadget Store', 'Gadgets', 4.2, 60, 1.1),
-    _SearchResult('CU Computer Zone', 'Gadget Store', 'Gadgets', 4.0, 44, 1.4),
-    _SearchResult('Gadget Hub', 'Gadget Store', 'Gadgets', 4.3, 37, 1.8),
-    _SearchResult('Shams Mess', 'Zakir Hossain Road', 'Messes', 4.3, 120, 0.8),
-    _SearchResult('Al-Madina Mess', 'University Area', 'Messes', 4.1, 86, 1.1),
-    _SearchResult('Kacchi Bhai', 'GEC Circle', 'Food', 4.6, 214, 2.3),
-    _SearchResult('CU Food Court', 'University Area', 'Food', 4.1, 98, 0.9),
+    _SearchResult('Laptop Studio CU', 'Gadget Store', 'Gadgets', 4.5, 85, 0.6, ['#GoodService', '#StudentDiscount']),
+    _SearchResult('Tech Point', 'Gadget Store', 'Gadgets', 4.2, 60, 1.1, ['#StudentDiscount']),
+    _SearchResult('CU Computer Zone', 'Gadget Store', 'Gadgets', 4.0, 44, 1.4, ['#GoodService']),
+    _SearchResult('Gadget Hub', 'Gadget Store', 'Gadgets', 4.3, 37, 1.8, ['#StudentDiscount']),
+    _SearchResult('Shams Mess', 'Zakir Hossain Road', 'Messes', 4.3, 120, 0.8, ['#BudgetFriendly', '#CleanFood']),
+    _SearchResult('Al-Madina Mess', 'University Area', 'Messes', 4.1, 86, 1.1, ['#BudgetFriendly']),
+    _SearchResult('Green Life Mess', '2 No. Gate', 'Messes', 4.5, 92, 0.9, ['#FastWifi', '#NearCampus']),
+    _SearchResult('Prabartak Girls Mess', 'Prabartak', 'Messes', 4.6, 78, 2.1, ['#GirlsMess', '#ACRoom']),
+    _SearchResult('Kacchi Bhai', 'GEC Circle', 'Food', 4.6, 214, 2.3, ['#CleanFood', '#StudentDiscount']),
+    _SearchResult('CU Food Court', 'University Area', 'Food', 4.1, 98, 0.9, ['#CleanFood', '#NearCampus']),
   ];
 
   List<_SearchResult> get _filtered {
     final query = _controller.text.trim().toLowerCase();
     return _allResults.where((r) {
       final matchesCategory = _category == 'All' || r.category == _category;
-      final matchesQuery = query.isEmpty || r.name.toLowerCase().contains(query);
+      final matchesQuery = query.isEmpty ||
+          r.name.toLowerCase().contains(query) ||
+          r.area.toLowerCase().contains(query) ||
+          r.tags.any((t) => t.toLowerCase().contains(query));
       return matchesCategory && matchesQuery;
     }).toList();
+  }
+
+  List<String> get _suggestions {
+    final query = _controller.text.trim().toLowerCase();
+    if (query.isEmpty) return _popularSuggestions;
+    return _popularSuggestions.where((s) => s.toLowerCase().contains(query)).toList();
+  }
+
+  void _onSelectSuggestion(String text) {
+    setState(() {
+      _controller.text = text;
+      _controller.selection = TextSelection.fromPosition(TextPosition(offset: text.length));
+      _currentPage = 1;
+      if (!_recentSearches.contains(text)) {
+        _recentSearches.insert(0, text);
+      }
+    });
   }
 
   Future<void> _openFilters() async {
@@ -61,6 +108,7 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final results = _filtered;
+    final suggestions = _suggestions;
     final totalPages = (results.length / _pageSize).ceil();
     final safePage = _currentPage > totalPages ? (totalPages == 0 ? 1 : totalPages) : _currentPage;
     final pageItems = results.isEmpty
@@ -82,7 +130,7 @@ class _SearchScreenState extends State<SearchScreen> {
             autofocus: true,
             onChanged: (_) => setState(() => _currentPage = 1),
             decoration: InputDecoration(
-              hintText: 'Search mess, food, gadgets...',
+              hintText: 'Search mess, food, gadgets, #tags...',
               prefixIcon: const Icon(Icons.search_rounded, size: 20),
               suffixIcon: _controller.text.isEmpty
                   ? null
@@ -104,6 +152,7 @@ class _SearchScreenState extends State<SearchScreen> {
       ),
       body: Column(
         children: [
+          // Category Chips Row
           SizedBox(
             height: 46,
             child: ListView.separated(
@@ -131,12 +180,66 @@ class _SearchScreenState extends State<SearchScreen> {
               },
             ),
           ),
+
+          // Search Suggestions & Tags Chips Bar
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.05),
+              border: Border(bottom: BorderSide(color: theme.dividerColor)),
+            ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Icon(Icons.auto_awesome_rounded, size: 14, color: AppColors.primary),
+                  const SizedBox(width: 6),
+                  const Text('Suggestions: ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary)),
+                  ...suggestions.take(6).map((s) {
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ActionChip(
+                        label: Text(s),
+                        backgroundColor: theme.colorScheme.surface,
+                        labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        onPressed: () => _onSelectSuggestion(s),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+
           const Divider(height: 1),
+
           Expanded(
             child: pageItems.isEmpty
                 ? Center(
-                    child: Text('No results found.',
-                        style: TextStyle(color: theme.textTheme.bodyMedium?.color)),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.search_off_rounded, size: 48, color: Colors.grey),
+                        const SizedBox(height: 12),
+                        Text('No results matching "${_controller.text}"',
+                            style: TextStyle(color: theme.textTheme.bodyMedium?.color)),
+                        const SizedBox(height: 16),
+                        const Text('Try popular searches:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: _popularSuggestions.take(5).map((s) {
+                            return ActionChip(
+                              label: Text(s),
+                              onPressed: () => _onSelectSuggestion(s),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ),
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.all(16),
@@ -188,18 +291,21 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget _buildResultTile(ThemeData theme, _SearchResult r) {
     return InkWell(
       borderRadius: BorderRadius.circular(16),
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => PlaceDetailScreen(
-            name: r.name,
-            area: r.area,
-            category: r.category == 'Food' ? 'Restaurant' : (r.category == 'Messes' ? 'Mess' : 'Gadget'),
-            rating: r.rating,
-            reviewCount: r.reviewCount,
+      onTap: () {
+        _onSelectSuggestion(r.name);
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => PlaceDetailScreen(
+              name: r.name,
+              area: r.area,
+              category: r.category == 'Food' ? 'Restaurant' : (r.category == 'Messes' ? 'Mess' : 'Gadget'),
+              rating: r.rating,
+              reviewCount: r.reviewCount,
+            ),
           ),
-        ),
-      ),
+        );
+      },
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
@@ -213,7 +319,7 @@ class _SearchScreenState extends State<SearchScreen> {
               width: 56,
               height: 56,
               decoration: BoxDecoration(
-                color: AppColors.forCategory(r.category).withOpacity(0.16),
+                color: AppColors.forCategory(r.category).withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
@@ -239,6 +345,10 @@ class _SearchScreenState extends State<SearchScreen> {
                       const SizedBox(width: 3),
                       Text('${r.rating} (${r.reviewCount})',
                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      if (r.tags.isNotEmpty) ...[
+                        const SizedBox(width: 8),
+                        Text(r.tags.first, style: const TextStyle(fontSize: 11, color: AppColors.secondary, fontWeight: FontWeight.bold)),
+                      ],
                     ],
                   ),
                 ],

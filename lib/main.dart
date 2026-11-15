@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import 'core/services/session_service.dart';
+import 'core/services/theme_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/splash/splash_screen.dart';
 import 'features/auth/login_screen.dart';
@@ -19,20 +21,25 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // --- Auto Translation Logic (Using WidgetsBinding) ---
-  try {
-    // Use WidgetsBinding to access the window/platform locale
-    final Locale systemLocale =
-        WidgetsBinding.instance.platformDispatcher.locale;
+  // Initialize permanently saved theme (defaults to system theme & syncs with core server)
+  await ThemeService.initTheme();
 
-    if (systemLocale.languageCode == 'bn') {
-      languageNotifier.value = 'bn'; // Set to Bangla if device is in Bangla
+  // --- Language: restore saved choice, otherwise auto-detect system locale ---
+  final savedLanguage = await SessionService.getSavedLanguage();
+  if (savedLanguage == 'en' || savedLanguage == 'bn') {
+    languageNotifier.value = savedLanguage!;
+  } else {
+    try {
+      final Locale systemLocale =
+          WidgetsBinding.instance.platformDispatcher.locale;
+
+      if (systemLocale.languageCode == 'bn') {
+        languageNotifier.value = 'bn'; // Set to Bangla if device is in Bangla
+      }
+    } catch (e) {
+      debugPrint('Could not detect system locale: $e');
     }
-  } catch (e) {
-    debugPrint('Could not detect system locale: $e');
-    // Fallback to 'en' (default)
   }
-  // -----------------------------
 
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,

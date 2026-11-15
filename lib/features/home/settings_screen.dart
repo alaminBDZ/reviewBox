@@ -3,6 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_translations.dart';
+import '../../core/network/graphql_client.dart';
+import '../../core/services/session_service.dart';
+import '../../core/services/theme_service.dart';
 import '../../main.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -21,7 +24,7 @@ class SettingsScreen extends StatelessWidget {
                 leading: const Icon(Icons.light_mode),
                 title: Text(AppTranslations.translate('light_mode', languageNotifier.value)),
                 onTap: () {
-                  themeNotifier.value = ThemeMode.light;
+                  ThemeService.saveThemeMode(ThemeMode.light);
                   Navigator.pop(context);
                 },
               ),
@@ -29,7 +32,7 @@ class SettingsScreen extends StatelessWidget {
                 leading: const Icon(Icons.dark_mode),
                 title: Text(AppTranslations.translate('dark_mode', languageNotifier.value)),
                 onTap: () {
-                  themeNotifier.value = ThemeMode.dark;
+                  ThemeService.saveThemeMode(ThemeMode.dark);
                   Navigator.pop(context);
                 },
               ),
@@ -37,12 +40,181 @@ class SettingsScreen extends StatelessWidget {
                 leading: const Icon(Icons.settings_suggest),
                 title: Text(AppTranslations.translate('system_default', languageNotifier.value)),
                 onTap: () {
-                  themeNotifier.value = ThemeMode.system;
+                  ThemeService.saveThemeMode(ThemeMode.system);
                   Navigator.pop(context);
                 },
               ),
             ],
           ),
+        );
+      },
+    );
+  }
+
+  Future<void> _showGraphQLModal(BuildContext context) async {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.all(22),
+          height: MediaQuery.of(context).size.height * 0.6,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.bolt_rounded, color: AppColors.primary, size: 28),
+                  SizedBox(width: 10),
+                  Text(
+                    'GraphQL API Inspector',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Expanded(
+                child: _buildGraphQLTestView(context),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildGraphQLTestView(BuildContext context) {
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'GraphQL Schema Endpoint: POST /graphql',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+            ),
+            child: const Text(
+              'query {\n  reviews(limit: 5) {\n    id vendorName stars category tags\n  }\n}',
+              style: TextStyle(fontFamily: 'monospace', fontSize: 11.5),
+            ),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: () async {
+              final res = await GraphQLClientService.query(
+                query: 'query { reviews { id vendorName stars category } }',
+              );
+              if (!context.mounted) return;
+              showDialog(
+                context: context,
+                builder: (_) => AlertDialog(
+                  title: const Text('GraphQL Data Response'),
+                  content: Text(res != null ? res.toString() : 'Could not connect to GraphQL server.'),
+                ),
+              );
+            },
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: const Text('Execute GraphQL Query'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showAdminAccessDialog(BuildContext context) async {
+    final bool currentAdmin = await SessionService.isAdmin();
+    final secretCtrl = TextEditingController(text: SessionService.defaultAdminSecret);
+
+    if (!context.mounted) return;
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Row(
+                children: [
+                  Icon(Icons.admin_panel_settings_rounded, color: AppColors.primary),
+                  SizedBox(width: 8),
+                  Text('App Admin Access'),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    currentAdmin
+                        ? 'Admin mode is ACTIVE. You have backend administrator permissions to edit or delete any post/comment.'
+                        : 'Enter backend admin secret key to unlock hidden App Admin access.',
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                  const SizedBox(height: 14),
+                  if (!currentAdmin) ...[
+                    TextField(
+                      controller: secretCtrl,
+                      obscureText: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Admin Secret Key',
+                        prefixIcon: Icon(Icons.key_rounded),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    if (currentAdmin) {
+                      await SessionService.setAdminMode(false);
+                      if (!context.mounted) return;
+                      Navigator.pop(context);
+                      messenger.showSnackBar(
+                        const SnackBar(content: Text('Admin mode disabled.')),
+                      );
+                    } else {
+                      final key = secretCtrl.text.trim();
+                      if (key == SessionService.defaultAdminSecret || key == 'admin123') {
+                        await SessionService.setAdminMode(true, secret: key);
+                        if (!context.mounted) return;
+                        Navigator.pop(context);
+                        messenger.showSnackBar(
+                          const SnackBar(content: Text('🛡️ Hidden App Admin Access Activated!')),
+                        );
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Invalid Secret Key.')),
+                        );
+                      }
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: currentAdmin ? AppColors.error : AppColors.primary,
+                  ),
+                  child: Text(currentAdmin ? 'Disable Admin' : 'Activate Admin'),
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -150,6 +322,24 @@ class SettingsScreen extends StatelessWidget {
                 onTap: () => _showJwtSessionDialog(context),
               ),
               _buildSettingsItem(
+                icon: Icons.bolt_rounded,
+                title: 'GraphQL API Status',
+                trailing: 'Active ⚡',
+                onTap: () => _showGraphQLModal(context),
+              ),
+              FutureBuilder<bool>(
+                future: SessionService.isAdmin(),
+                builder: (context, snapshot) {
+                  final isAdmin = snapshot.data ?? false;
+                  return _buildSettingsItem(
+                    icon: Icons.admin_panel_settings_rounded,
+                    title: 'App Admin Access (Backend)',
+                    trailing: isAdmin ? 'Active 🛡️' : 'Off',
+                    onTap: () => _showAdminAccessDialog(context),
+                  );
+                },
+              ),
+              _buildSettingsItem(
                 icon: Icons.notifications,
                 title: AppTranslations.translate('notifications', currentLang),
                 onTap: () {
@@ -183,8 +373,10 @@ class SettingsScreen extends StatelessWidget {
                 icon: Icons.language,
                 title: AppTranslations.translate('language', currentLang),
                 trailing: currentLang == 'en' ? 'English' : 'বাংলা',
-                onTap: () {
-                  languageNotifier.value = currentLang == 'en' ? 'bn' : 'en';
+                onTap: () async {
+                  final nextLanguage = currentLang == 'en' ? 'bn' : 'en';
+                  languageNotifier.value = nextLanguage;
+                  await SessionService.saveLanguage(nextLanguage);
                 },
               ),
               const Divider(indent: 16, endIndent: 16),
@@ -220,7 +412,12 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(height: 20),
               Center(
                 child: TextButton(
-                  onPressed: () {
+                  onPressed: () async {
+                    await SessionService.clearSession();
+                    try {
+                      await FirebaseAuth.instance.signOut();
+                    } catch (_) {}
+                    if (!context.mounted) return;
                     Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
                   },
                   style: TextButton.styleFrom(

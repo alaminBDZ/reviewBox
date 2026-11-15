@@ -62,11 +62,14 @@ class AppColors {
   static Color forCategory(String category) {
     switch (category.toLowerCase()) {
       case 'mess':
+      case 'messes':
         return categoryMess;
       case 'restaurant':
+      case 'restaurants':
       case 'food':
         return categoryRestaurant;
       case 'gadget':
+      case 'gadgets':
         return categoryGadget;
       default:
         return primary;

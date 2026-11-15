@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../shared/widgets/tailwind_rating_meter.dart';
 import '../review/widgets/share_sheet.dart';
+import 'map_view_screen.dart';
 import 'write_review_screen.dart';
 
 class PlaceDetailScreen extends StatefulWidget {
@@ -70,7 +72,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
             ],
             flexibleSpace: FlexibleSpaceBar(
               background: Container(
-                color: AppColors.forCategory(widget.category).withOpacity(0.28),
+                color: AppColors.forCategory(widget.category).withValues(alpha: 0.28),
                 child: const Center(
                   child: Icon(Icons.storefront_rounded, size: 64, color: Colors.white70),
                 ),
@@ -89,7 +91,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
-                          color: AppColors.forCategory(widget.category).withOpacity(0.14),
+                          color: AppColors.forCategory(widget.category).withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(widget.category,
@@ -123,7 +125,14 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
                           'Save', color: _saved ? AppColors.downvote : null,
                           onTap: () => setState(() => _saved = !_saved)),
                       const SizedBox(width: 10),
-                      _actionButton(theme, Icons.directions_rounded, 'Direction', onTap: () {}),
+                      _actionButton(theme, Icons.directions_rounded, 'Direction', onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => MapViewScreen(selectedPlaceName: widget.name),
+                          ),
+                        );
+                      }),
                       const SizedBox(width: 10),
                       _actionButton(theme, Icons.share_outlined, 'Share',
                           onTap: () => showShareSheet(context, title: widget.name)),
@@ -176,7 +185,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(color: Colors.black.withOpacity(0.35), shape: BoxShape.circle),
+          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.35), shape: BoxShape.circle),
           child: Icon(icon, color: Colors.white, size: 20),
         ),
       ),
@@ -233,64 +242,82 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
             ],
           ),
         ),
+        const SizedBox(height: 20),
+        // Tailwind / Sass Rating Breakdown System
+        TailwindRatingMeter(
+          rating: widget.rating,
+          totalReviews: widget.reviewCount,
+        ),
       ],
     );
   }
 
   Widget _buildReviewsTab(ThemeData theme) {
-    return ListView.separated(
+    return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
-      itemCount: _reviews.length,
-      separatorBuilder: (_, __) => const Divider(height: 28),
-      itemBuilder: (_, i) {
-        final r = _reviews[i];
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+      children: [
+        // Tailwind Rating Meter Summary at top of Reviews Tab
+        TailwindRatingMeter(
+          rating: widget.rating,
+          totalReviews: widget.reviewCount,
+        ),
+        const SizedBox(height: 20),
+        Text('Recent Student Reviews', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 12),
+        ...List.generate(_reviews.length, (i) {
+          final r = _reviews[i];
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: AppColors.primary.withOpacity(0.15),
-                  child: Text(r.letter, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800)),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(r.name, style: theme.textTheme.titleMedium),
-                      Row(
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: AppColors.primary.withValues(alpha: 0.15),
+                      child: Text(r.letter, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800)),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          ...List.generate(5, (i) => Icon(
-                              i < r.stars ? Icons.star_rounded : Icons.star_border_rounded,
-                              size: 14, color: AppColors.star)),
-                          const SizedBox(width: 6),
-                          Text(r.timeAgo, style: theme.textTheme.bodyMedium?.copyWith(fontSize: 11)),
+                          Text(r.name, style: theme.textTheme.titleMedium),
+                          Row(
+                            children: [
+                              ...List.generate(5, (i) => Icon(
+                                  i < r.stars ? Icons.star_rounded : Icons.star_border_rounded,
+                                  size: 14, color: AppColors.star)),
+                              const SizedBox(width: 6),
+                              Text(r.timeAgo, style: theme.textTheme.bodyMedium?.copyWith(fontSize: 11)),
+                            ],
+                          ),
                         ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 10),
+                Text(r.text, style: theme.textTheme.bodyLarge),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(Icons.thumb_up_alt_outlined, size: 15, color: theme.textTheme.bodyMedium?.color),
+                    const SizedBox(width: 4),
+                    Text('Helpful (${r.helpful})', style: theme.textTheme.bodyMedium),
+                    const SizedBox(width: 16),
+                    Icon(Icons.reply_rounded, size: 15, color: theme.textTheme.bodyMedium?.color),
+                    const SizedBox(width: 4),
+                    Text('Reply', style: theme.textTheme.bodyMedium),
+                  ],
+                ),
+                if (i != _reviews.length - 1) const Divider(height: 28),
               ],
             ),
-            const SizedBox(height: 10),
-            Text(r.text, style: theme.textTheme.bodyLarge),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Icon(Icons.thumb_up_alt_outlined, size: 15, color: theme.textTheme.bodyMedium?.color),
-                const SizedBox(width: 4),
-                Text('Helpful (${r.helpful})', style: theme.textTheme.bodyMedium),
-                const SizedBox(width: 16),
-                Icon(Icons.reply_rounded, size: 15, color: theme.textTheme.bodyMedium?.color),
-                const SizedBox(width: 4),
-                Text('Reply', style: theme.textTheme.bodyMedium),
-              ],
-            ),
-          ],
-        );
-      },
+          );
+        }),
+      ],
     );
   }
 
@@ -302,7 +329,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
       itemCount: 9,
       itemBuilder: (_, i) => ClipRRect(
         borderRadius: BorderRadius.circular(10),
-        child: Container(color: AppColors.forCategory(widget.category).withOpacity(0.18 + (i % 3) * 0.05)),
+        child: Container(color: AppColors.forCategory(widget.category).withValues(alpha: 0.18 + (i % 3) * 0.05)),
       ),
     );
   }

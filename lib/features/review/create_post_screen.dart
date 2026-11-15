@@ -4,25 +4,35 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../shared/widgets/custom_button.dart';
 import '../../shared/widgets/google_camera_screen.dart';
+import '../../shared/widgets/tailwind_rating_meter.dart';
+
+enum PostType { review, post, request }
 
 class PostResult {
   final String caption;
   final String category;
-  final List<String> mediaPaths; // image or video file paths
+  final List<String> tags;
+  final List<String> mediaPaths;
   final bool isReview;
-  final double rating; // only meaningful when isReview == true
+  final bool isRequest;
+  final String? targetItemName;
+  final double rating;
 
   PostResult({
     required this.caption,
     required this.category,
+    this.tags = const [],
     required this.mediaPaths,
     required this.isReview,
+    this.isRequest = false,
+    this.targetItemName,
     required this.rating,
   });
 }
 
 class CreatePostScreen extends StatefulWidget {
-  const CreatePostScreen({super.key});
+  final PostType initialType;
+  const CreatePostScreen({super.key, this.initialType = PostType.review});
 
   @override
   State<CreatePostScreen> createState() => _CreatePostScreenState();
@@ -30,17 +40,48 @@ class CreatePostScreen extends StatefulWidget {
 
 class _CreatePostScreenState extends State<CreatePostScreen> {
   final _captionCtrl = TextEditingController();
+  final _targetItemCtrl = TextEditingController();
+  final _customTagCtrl = TextEditingController();
+
+  late PostType _postType;
   final List<String> _mediaPaths = [];
   String _category = 'Mess';
-  bool _isReview = true; // true = Review (with rating), false = plain Post
   int _rating = 0;
   bool _picking = false;
 
-  static const _categories = ['Mess', 'Restaurant', 'Gadget'];
+  final Set<String> _selectedTags = {};
+
+  static const _categories = [
+    'Mess',
+    'Restaurant',
+    'Gadget',
+    'Accommodation',
+    'Services',
+  ];
+
+  static const _popularTags = [
+    '#BudgetFriendly',
+    '#FastWifi',
+    '#CleanFood',
+    '#QuietPlace',
+    '#ACRoom',
+    '#NearCampus',
+    '#StudentDiscount',
+    '#GirlsMess',
+    '#GoodService',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _postType = widget.initialType;
+  }
 
   @override
   void dispose() {
     _captionCtrl.dispose();
+    _targetItemCtrl.dispose();
+    _customTagCtrl.dispose();
     super.dispose();
   }
 
@@ -56,6 +97,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       MaterialPageRoute(builder: (_) => const GoogleCameraScreen()),
     );
 
+    if (!mounted) return;
     if (imagePath != null && imagePath.isNotEmpty) {
       setState(() {
         _mediaPaths.add(imagePath);
@@ -68,28 +110,49 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     setState(() => _mediaPaths.removeAt(index));
   }
 
+  void _addCustomTag() {
+    String text = _customTagCtrl.text.trim();
+    if (text.isEmpty) return;
+    if (!text.startsWith('#')) text = '#$text';
+    setState(() {
+      _selectedTags.add(text);
+      _customTagCtrl.clear();
+    });
+  }
+
   void _submit() {
-    if (_captionCtrl.text.trim().isEmpty && _mediaPaths.isEmpty) {
+    if (_captionCtrl.text.trim().isEmpty && _mediaPaths.isEmpty && _postType != PostType.request) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Write something or add a photo/video.')),
       );
       return;
     }
-    if (_isReview && _rating == 0) {
+    if (_postType == PostType.review && _rating == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please tap stars to give a rating.')),
       );
       return;
     }
+    if (_postType == PostType.request && _targetItemCtrl.text.trim().isEmpty && _captionCtrl.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please specify what service/product you are asking about.')),
+      );
+      return;
+    }
+
+    final tagsList = _selectedTags.toList();
 
     Navigator.pop(
       context,
       PostResult(
         caption: _captionCtrl.text.trim(),
         category: _category,
+        tags: tagsList,
         mediaPaths: _mediaPaths,
-        isReview: _isReview,
-        rating: _isReview ? _rating.toDouble() : 0,
+        isReview: _postType == PostType.review,
+        isRequest: _postType == PostType.request,
+        targetItemName: _targetItemCtrl.text.trim().isNotEmpty ? _targetItemCtrl.text.trim() : null,
+        rating: _postType == PostType.review ? _rating.toDouble() : 0,
       ),
     );
   }
@@ -100,7 +163,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isReview ? 'New Review' : 'New Post'),
+        title: Text(
+          _postType == PostType.review
+              ? 'New Review'
+              : _postType == PostType.request
+                  ? 'Ask Friends for Review 🤝'
+                  : 'New Post',
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 14),
@@ -117,6 +186,41 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           children: [
             _buildTypeToggle(theme),
             const SizedBox(height: 18),
+
+            if (_postType == PostType.request) ...[
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.live_help_rounded, color: AppColors.primary, size: 24),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Ask your friends & campus community for honest feedback on a mess, restaurant, or service!',
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              Text('What are you asking about?', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _targetItemCtrl,
+                decoration: const InputDecoration(
+                  hintText: 'e.g. Shams Mess, Kacchi Bhai, Xiaomi Buds 5...',
+                  prefixIcon: Icon(Icons.search_rounded),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
 
             Row(
               children: [
@@ -140,7 +244,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             ),
             const SizedBox(height: 16),
 
-            if (_isReview) ...[
+            if (_postType == PostType.review) ...[
               Text('Your rating', style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
               _buildStarPicker(),
@@ -149,31 +253,96 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
             TextField(
               controller: _captionCtrl,
-              maxLines: 5,
+              maxLines: 4,
               minLines: 3,
               style: theme.textTheme.bodyLarge,
               decoration: InputDecoration(
                 border: InputBorder.none,
-                hintText: _isReview
+                hintText: _postType == PostType.review
                     ? "What's your honest review?"
-                    : "What's on your mind?",
+                    : _postType == PostType.request
+                        ? "Ask your question (e.g. Anyone tried their food? How is the wifi?)"
+                        : "What's on your mind?",
               ),
             ),
+            const SizedBox(height: 14),
+
+            // TAGGING & HASHTAG SYSTEM SECTION
+            Text('Tags & Topics', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _popularTags.map((tag) {
+                final selected = _selectedTags.contains(tag);
+                return ChoiceChip(
+                  label: Text(tag),
+                  selected: selected,
+                  selectedColor: AppColors.primary,
+                  backgroundColor: theme.colorScheme.surface,
+                  labelStyle: TextStyle(
+                    color: selected ? Colors.white : AppColors.lightTextPrimary,
+                    fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                    fontSize: 12,
+                  ),
+                  onSelected: (val) {
+                    setState(() {
+                      if (val) {
+                        _selectedTags.add(tag);
+                      } else {
+                        _selectedTags.remove(tag);
+                      }
+                    });
+                  },
+                );
+              }).toList(),
+            ),
             const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _customTagCtrl,
+                    decoration: const InputDecoration(
+                      hintText: 'Add custom hashtag (e.g. #LowRent)',
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    ),
+                    onSubmitted: (_) => _addCustomTag(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  onPressed: _addCustomTag,
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  ),
+                  child: const Text('Add Tag'),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 16),
             if (_mediaPaths.isNotEmpty) _buildMediaGrid(theme),
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: _picking ? null : _pickMedia,
               icon: _picking
                   ? const SizedBox(
-                  width: 18, height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2))
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Icon(Icons.add_photo_alternate_outlined),
               label: Text(_picking ? 'Opening picker...' : 'Add photo / video'),
             ),
             const SizedBox(height: 28),
             CustomButton(
-              label: _isReview ? 'Share Review' : 'Share Post',
+              label: _postType == PostType.review
+                  ? 'Share Review'
+                  : _postType == PostType.request
+                      ? 'Ask Friends Now 🤝'
+                      : 'Share Post',
               onPressed: _submit,
             ),
           ],
@@ -192,15 +361,35 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       ),
       child: Row(
         children: [
-          _toggleSegment(theme, label: 'Review', selected: _isReview, onTap: () => setState(() => _isReview = true)),
-          _toggleSegment(theme, label: 'Post', selected: !_isReview, onTap: () => setState(() => _isReview = false)),
+          _toggleSegment(
+            theme,
+            label: 'Review ⭐',
+            selected: _postType == PostType.review,
+            onTap: () => setState(() => _postType = PostType.review),
+          ),
+          _toggleSegment(
+            theme,
+            label: 'Post 📝',
+            selected: _postType == PostType.post,
+            onTap: () => setState(() => _postType = PostType.post),
+          ),
+          _toggleSegment(
+            theme,
+            label: 'Ask Friends 🤝',
+            selected: _postType == PostType.request,
+            onTap: () => setState(() => _postType = PostType.request),
+          ),
         ],
       ),
     );
   }
 
-  Widget _toggleSegment(ThemeData theme,
-      {required String label, required bool selected, required VoidCallback onTap}) {
+  Widget _toggleSegment(
+    ThemeData theme, {
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -215,6 +404,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           child: Text(
             label,
             style: TextStyle(
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               color: selected ? Colors.white : theme.textTheme.bodyMedium?.color,
             ),
@@ -225,21 +415,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }
 
   Widget _buildStarPicker() {
-    return Row(
-      children: List.generate(5, (i) {
-        final filled = i < _rating;
-        return GestureDetector(
-          onTap: () => setState(() => _rating = i + 1),
-          child: Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: Icon(
-              filled ? Icons.star_rounded : Icons.star_border_rounded,
-              color: AppColors.star,
-              size: 34,
-            ),
-          ),
-        );
-      }),
+    return TailwindStarPicker(
+      rating: _rating.toDouble(),
+      onChanged: (val) => setState(() => _rating = val.round()),
     );
   }
 
@@ -247,7 +425,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       decoration: BoxDecoration(
-        color: AppColors.forCategory(_category).withOpacity(0.14),
+        color: AppColors.forCategory(_category).withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(20),
       ),
       child: DropdownButton<String>(
@@ -260,9 +438,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           fontWeight: FontWeight.w700,
           fontSize: 13,
         ),
-        items: _categories
-            .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-            .toList(),
+        items: _categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
         onChanged: (v) => setState(() => _category = v ?? _category),
       ),
     );
@@ -288,10 +464,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               borderRadius: BorderRadius.circular(14),
               child: isVideo
                   ? Container(
-                color: Colors.black87,
-                child: const Icon(Icons.play_circle_fill_rounded,
-                    color: Colors.white, size: 34),
-              )
+                      color: Colors.black87,
+                      child: const Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 34),
+                    )
                   : Image.file(File(path), fit: BoxFit.cover),
             ),
             Positioned(
@@ -305,8 +480,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     color: Colors.black54,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.close_rounded,
-                      color: Colors.white, size: 16),
+                  child: const Icon(Icons.close_rounded, color: Colors.white, size: 16),
                 ),
               ),
             ),

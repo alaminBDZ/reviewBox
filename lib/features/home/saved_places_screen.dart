@@ -19,13 +19,13 @@ class SavedPlacesScreen extends StatefulWidget {
 }
 
 class _SavedPlacesScreenState extends State<SavedPlacesScreen> {
-  static const _categories = ['All', 'Messes', 'Food', 'Accommodation'];
+  static const _categories = ['All', 'Messes', 'Food', 'Accommodation', 'Gadgets'];
   String _category = 'All';
 
   final List<_SavedItem> _saved = [
     _SavedItem('Shams Mess', 'Zakir Hossain Road', 'Messes', 4.3, 120),
     _SavedItem('CU Food Court', 'University Area', 'Food', 4.1, 98),
-    _SavedItem('Laptop Studio CU', 'Gadget Store', 'Accommodation', 4.5, 85),
+    _SavedItem('Laptop Studio CU', 'Gadget Store', 'Gadgets', 4.5, 85),
   ];
 
   void _unsave(_SavedItem item) {
@@ -117,7 +117,7 @@ class _SavedPlacesScreenState extends State<SavedPlacesScreen> {
               width: 60,
               height: 60,
               decoration: BoxDecoration(
-                color: AppColors.forCategory(item.category).withOpacity(0.18),
+                color: AppColors.forCategory(item.category).withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(Icons.storefront_rounded, color: Colors.white70),

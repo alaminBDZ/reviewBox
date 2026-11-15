@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../shared/widgets/app_logo.dart';
 import '../../shared/widgets/glass_container.dart';
 import 'place_detail_screen.dart';
 import 'map_view_screen.dart';
@@ -60,7 +61,7 @@ class ExploreScreen extends StatelessWidget {
           children: [
             _buildTopBar(context, theme),
             const SizedBox(height: 14),
-            _buildLocationChip(theme),
+            _buildLocationChip(context, theme),
             const SizedBox(height: 14),
             _buildSearchBar(context, theme),
             const SizedBox(height: 20),
@@ -91,17 +92,20 @@ class ExploreScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
       child: Row(
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              gradient: AppColors.primaryGradient,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: const Icon(Icons.star_rounded, color: Colors.white, size: 18),
-          ),
+          const AppLogo(size: AppLogoSize.small),
           const SizedBox(width: 8),
-          Text('ReviewBox', style: theme.textTheme.titleLarge),
+          ShaderMask(
+            shaderCallback: (bounds) => AppColors.primaryGradient.createShader(bounds),
+            child: const Text(
+              'ReviewBox',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+                color: Colors.white,
+                letterSpacing: -0.5,
+              ),
+            ),
+          ),
           const Spacer(),
           GestureDetector(
             onTap: () => Navigator.push(
@@ -134,17 +138,25 @@ class ExploreScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildLocationChip(ThemeData theme) {
+  Widget _buildLocationChip(BuildContext context, ThemeData theme) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
-        children: [
-          Icon(Icons.location_on_rounded, size: 16, color: AppColors.primary),
-          const SizedBox(width: 6),
-          Text('University of Chittagong', style: theme.textTheme.titleMedium),
-          const SizedBox(width: 4),
-          Icon(Icons.keyboard_arrow_down_rounded, color: theme.textTheme.bodyMedium?.color),
-        ],
+      child: GestureDetector(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const MapViewScreen(selectedPlaceName: 'CU Campus'),
+          ),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.location_on_rounded, size: 16, color: AppColors.primary),
+            const SizedBox(width: 6),
+            Text('University of Chittagong', style: theme.textTheme.titleMedium),
+            const SizedBox(width: 4),
+            Icon(Icons.keyboard_arrow_down_rounded, color: theme.textTheme.bodyMedium?.color),
+          ],
+        ),
       ),
     );
   }
@@ -185,7 +197,7 @@ class ExploreScreen extends StatelessWidget {
                   width: 54,
                   height: 54,
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.12),
+                    color: AppColors.primary.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Icon(c.icon, color: AppColors.primary, size: 26),
@@ -310,7 +322,7 @@ class ExploreScreen extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 20,
-              backgroundColor: AppColors.primary.withOpacity(0.15),
+              backgroundColor: AppColors.primary.withValues(alpha: 0.15),
               child: Text(item.letter,
                   style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800)),
             ),

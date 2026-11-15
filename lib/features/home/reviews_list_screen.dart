@@ -64,7 +64,7 @@ class _ReviewsListScreenState extends State<ReviewsListScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: AppColors.lightBackground,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(title: const Text('All Reviews')),
       body: RefreshIndicator(
         color: AppColors.primary,
@@ -210,11 +210,11 @@ class _ReviewCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.lightDivider),
+          border: Border.all(color: theme.dividerColor),
           boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 12, offset: const Offset(0, 4)),
+            BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 12, offset: const Offset(0, 4)),
           ],
         ),
         child: Row(
@@ -224,7 +224,7 @@ class _ReviewCard extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: catColor.withOpacity(0.14),
+                color: catColor.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(Icons.storefront_rounded, color: catColor, size: 22),
@@ -240,7 +240,7 @@ class _ReviewCard extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: catColor.withOpacity(0.14),
+                          color: catColor.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(review.category,

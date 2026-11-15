@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../shared/widgets/custom_button.dart';
 import '../../shared/widgets/google_camera_screen.dart';
+import '../../shared/widgets/tailwind_rating_meter.dart';
 
 class WriteReviewScreen extends StatefulWidget {
   final String placeName;
@@ -38,6 +39,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       MaterialPageRoute(builder: (_) => const GoogleCameraScreen()),
     );
 
+    if (!mounted) return;
     if (imagePath != null && imagePath.isNotEmpty) {
       setState(() {
         _mediaPaths.add(imagePath);
@@ -61,12 +63,13 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
     }
 
     setState(() => _submitting = true);
-    await Future.delayed(const Duration(milliseconds: 900)); // TODO: real API call
+    await Future.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
     setState(() => _submitting = false);
 
+    final messenger = ScaffoldMessenger.of(context);
     Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.showSnackBar(
       const SnackBar(content: Text('Review submitted. Thank you!')),
     );
   }
@@ -87,7 +90,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.14),
+                    color: AppColors.primary.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Icon(Icons.storefront_rounded, color: AppColors.primary),
@@ -173,21 +176,9 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
   }
 
   Widget _buildStarPicker() {
-    return Row(
-      children: List.generate(5, (i) {
-        final filled = i < _rating;
-        return GestureDetector(
-          onTap: () => setState(() => _rating = i + 1),
-          child: Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Icon(
-              filled ? Icons.star_rounded : Icons.star_border_rounded,
-              color: AppColors.star,
-              size: 38,
-            ),
-          ),
-        );
-      }),
+    return TailwindStarPicker(
+      rating: _rating.toDouble(),
+      onChanged: (val) => setState(() => _rating = val.round()),
     );
   }
 

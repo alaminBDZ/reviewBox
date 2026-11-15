@@ -73,7 +73,7 @@ class _PremiumBackgroundState extends State<PremiumBackground>
               sigmaX: isDark ? 70 : 90,
               sigmaY: isDark ? 70 : 90,
             ),
-            child: Container(color: base.withOpacity(isDark ? 0.55 : 0.72)),
+            child: Container(color: base.withValues(alpha: isDark ? 0.55 : 0.72)),
           ),
         ),
         widget.child,
@@ -100,7 +100,7 @@ class _PremiumBackgroundState extends State<PremiumBackground>
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: RadialGradient(
-            colors: [colors.first.withOpacity(0.55), colors.last.withOpacity(0.0)],
+            colors: [colors.first.withValues(alpha: 0.55), colors.last.withValues(alpha: 0.0)],
           ),
         ),
       ),
