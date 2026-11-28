@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/services/report_export_service.dart';
 import '../../shared/widgets/tailwind_rating_meter.dart';
 import '../review/widgets/share_sheet.dart';
 import 'map_view_screen.dart';
@@ -66,6 +67,18 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
             backgroundColor: theme.colorScheme.surface,
             leading: _circleIconButton(context, Icons.arrow_back_rounded, () => Navigator.pop(context)),
             actions: [
+              _circleIconButton(
+                context,
+                Icons.assessment_outlined,
+                () => ReportExportService.showCrystalReportModal(
+                  context,
+                  placeName: widget.name,
+                  category: widget.category,
+                  rating: widget.rating,
+                  totalReviews: widget.reviewCount,
+                ),
+              ),
+              const SizedBox(width: 8),
               _circleIconButton(context, Icons.share_outlined,
                       () => showShareSheet(context, title: widget.name)),
               const SizedBox(width: 12),
