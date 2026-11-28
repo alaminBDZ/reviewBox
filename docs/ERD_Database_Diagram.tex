@@ -1,0 +1,38 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{tikz}
+\usetikzlibrary{shapes.multipart, positioning, arrows.meta}
+
+\title{ReviewBox Database Entity-Relationship Diagram (ERD)}
+\author{ReviewBox Core Development Team}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section*{Entity-Relationship Specification}
+The ReviewBox database schema consists of 6 primary entities managing users, reviews, comments, reactions, places, and sessions.
+
+\begin{center}
+\begin{tikzpicture}[
+    node distance=2.5cm,
+    entity/.style={draw, rectangle, minimum width=3cm, minimum height=1.2cm, fill=blue!10, align=center},
+    relationship/.style={draw, diamond, aspect=2, minimum width=2.5cm, fill=orange!10, align=center}
+]
+
+% Entities
+\node[entity] (user) {\textbf{USER}\\ \small id, username, email, role};
+\node[entity, right=of user] (review) {\textbf{REVIEW}\\ \small id, title, body, stars, category};
+\node[entity, right=of review] (comment) {\textbf{COMMENT}\\ \small id, text, createdAt};
+\node[entity, below=of review] (reaction) {\textbf{REACTION}\\ \small id, type (Like/Love/Haha)};
+
+% Relationships
+\draw[->, >=Stealth] (user) -- node[above] {\small Posts (1:N)} (review);
+\draw[->, >=Stealth] (review) -- node[above] {\small Contains (1:N)} (comment);
+\draw[->, >=Stealth] (user) -- node[right] {\small Reacts (1:N)} (reaction);
+\draw[->, >=Stealth] (reaction) -- node[right] {\small Belongs To (N:1)} (review);
+
+\end{tikzpicture}
+\end{center}
+
+\end{document}
