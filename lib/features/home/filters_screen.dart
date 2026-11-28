@@ -77,7 +77,7 @@ class _FiltersScreenState extends State<FiltersScreen> {
                       margin: const EdgeInsets.only(right: 8),
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
-                        color: selected ? AppColors.primary.withOpacity(0.14) : theme.colorScheme.surface,
+                        color: selected ? AppColors.primary.withValues(alpha: 0.14) : theme.colorScheme.surface,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: selected ? AppColors.primary : theme.dividerColor),
                       ),

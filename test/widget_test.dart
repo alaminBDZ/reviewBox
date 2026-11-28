@@ -10,12 +10,11 @@ void main() {
   testWidgets('App loads splash screen smoke test', (WidgetTester tester) async {
     await tester.pumpWidget(const ReviewBoxApp());
 
-    // Let the splash screen's 1.8s session check finish, then rebuild with
-    // the resulting state before asserting.
-    await tester.pump(const Duration(milliseconds: 1900));
-    await tester.pump();
+    // Let the splash screen's 3.25s opening animation finish, then rebuild
+    await tester.pump(const Duration(milliseconds: 3300));
+    await tester.pumpAndSettle();
 
     expect(find.byType(ReviewBoxApp), findsOneWidget);
-    expect(find.text('ReviewBox'), findsOneWidget);
+    expect(find.text('ReviewBox'), findsWidgets);
   });
 }

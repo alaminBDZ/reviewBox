@@ -291,6 +291,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             const Row(
+                                              mainAxisSize: MainAxisSize.min,
                                               children: [
                                                 ClipRRect(
                                                   borderRadius: BorderRadius.all(Radius.circular(8)),
@@ -302,13 +303,16 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                                   ),
                                                 ),
                                                 SizedBox(width: 8),
-                                                Text(
-                                                  'ReviewBox',
-                                                  style: TextStyle(
-                                                    color: purpleMid,
-                                                    fontSize: 13,
-                                                    fontWeight: FontWeight.w900,
-                                                    letterSpacing: -0.3,
+                                                Flexible(
+                                                  child: Text(
+                                                    'ReviewBox',
+                                                    style: TextStyle(
+                                                      color: purpleMid,
+                                                      fontSize: 13,
+                                                      fontWeight: FontWeight.w900,
+                                                      letterSpacing: -0.3,
+                                                    ),
+                                                    overflow: TextOverflow.ellipsis,
                                                   ),
                                                 ),
                                               ],

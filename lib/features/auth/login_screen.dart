@@ -457,18 +457,18 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: AppColors.secondary.withValues(alpha: 0.4),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(Icons.info_outline_rounded,
+                        const Icon(Icons.info_outline_rounded,
                             color: AppColors.secondary, size: 20),
-                        SizedBox(width: 10),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             'Demo: $kDemoEmail / $kDemoPassword  (tap to autofill)',
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.lightTextPrimary,
+                              color: theme.textTheme.bodyMedium?.color,
                             ),
                           ),
                         ),

@@ -18,14 +18,16 @@ class ShimmerLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Shimmer.fromColors(
-      baseColor: AppColors.lightDivider, 
-      highlightColor: AppColors.lightSurface,
+      baseColor: isDark ? AppColors.darkDivider : AppColors.lightDivider, 
+      highlightColor: isDark ? AppColors.darkSurface : AppColors.lightSurface,
       child: Container(
         width: width,
         height: height,
         decoration: ShapeDecoration(
-          color: Colors.white,
+          color: isDark ? AppColors.darkSurface : Colors.white,
           shape: shapeBorder,
         ),
       ),

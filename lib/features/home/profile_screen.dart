@@ -11,6 +11,8 @@ import '../../shared/widgets/glass_container.dart';
 import '../profile/about_reviewbox_screen.dart';
 import '../profile/privacy_settings_screen.dart';
 import 'edit_profile_screen.dart';
+import 'reviews_list_screen.dart';
+import 'saved_places_screen.dart';
 import 'settings_screen.dart';
 
 class _MenuItem {
@@ -238,7 +240,21 @@ class ProfileScreen extends StatelessWidget {
                                   ),
                                   trailing: const Icon(Icons.chevron_right_rounded),
                                   onTap: () {
-                                    if (item.labelKey == 'privacy_settings') {
+                                    if (item.labelKey == 'my_reviews') {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => const ReviewsListScreen(),
+                                        ),
+                                      );
+                                    } else if (item.labelKey == 'saved_places') {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => const SavedPlacesScreen(),
+                                        ),
+                                      );
+                                    } else if (item.labelKey == 'privacy_settings') {
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
@@ -258,6 +274,10 @@ class ProfileScreen extends StatelessWidget {
                                         MaterialPageRoute(
                                           builder: (_) => const AboutReviewBoxScreen(),
                                         ),
+                                      );
+                                    } else if (item.labelKey == 'help_support') {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(content: Text('Help & Support Live Chat Active')),
                                       );
                                     }
                                   },

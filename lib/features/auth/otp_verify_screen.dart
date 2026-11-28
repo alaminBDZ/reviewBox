@@ -275,9 +275,9 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
                     ),
                     TextSpan(
                       text: widget.contact,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.lightTextPrimary,
+                        color: theme.textTheme.bodyMedium?.color,
                       ),
                     ),
                   ],

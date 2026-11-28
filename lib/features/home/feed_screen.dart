@@ -999,7 +999,7 @@ class _TopBar extends StatelessWidget {
           color: Colors.white.withValues(alpha: 0.55),
           shape: BoxShape.circle,
         ),
-        child: Icon(icon, size: 20, color: AppColors.lightTextPrimary),
+        child: Icon(icon, size: 20, color: Theme.of(context).colorScheme.onSurface),
       ),
     );
   }
@@ -1559,6 +1559,8 @@ class _ActionBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final defaultColor = Theme.of(context).textTheme.bodyMedium?.color ?? Colors.grey;
+
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: onTap,
@@ -1567,14 +1569,14 @@ class _ActionBtn extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 18, color: color ?? AppColors.lightTextSecondary),
+            Icon(icon, size: 18, color: color ?? defaultColor),
             const SizedBox(width: 6),
             Text(
               label,
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: color ?? AppColors.lightTextSecondary,
+                color: color ?? defaultColor,
               ),
             ),
           ],
