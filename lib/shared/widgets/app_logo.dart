@@ -221,10 +221,10 @@ class _AppLogoState extends State<AppLogo> with SingleTickerProviderStateMixin {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(_borderRadius),
               child: Image.asset(
-                'assets/images/purple_r_box_logo.png',
+                'assets/images/reviewbox-logo.png',
                 width: dim,
                 height: dim,
-                fit: BoxFit.cover,
+                fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) => _buildFallbackVectorLogo(dim),
               ),
             ),

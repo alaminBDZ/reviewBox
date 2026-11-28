@@ -296,10 +296,10 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                                 ClipRRect(
                                                   borderRadius: BorderRadius.all(Radius.circular(8)),
                                                   child: Image(
-                                                    image: AssetImage('assets/images/purple_r_box_logo.png'),
+                                                    image: AssetImage('assets/images/reviewbox-logo.png'),
                                                     width: 24,
                                                     height: 24,
-                                                    fit: BoxFit.cover,
+                                                    fit: BoxFit.contain,
                                                   ),
                                                 ),
                                                 SizedBox(width: 8),
