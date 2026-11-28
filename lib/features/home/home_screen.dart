@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/constants/app_colors.dart';
+import '../../shared/widgets/ai_assistant_dialog.dart';
 import 'explore_screen.dart';
 import 'feed_screen.dart';
 import 'profile_screen.dart';
@@ -59,6 +61,12 @@ class _HomeScreenState extends State<HomeScreen> {
         },
         physics: const BouncingScrollPhysics(),
         children: _screens,
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: AppColors.primary,
+        icon: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 20),
+        label: const Text('Ask AI', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        onPressed: () => showAIAssistantDialog(context),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
