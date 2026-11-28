@@ -15,6 +15,7 @@ class _FiltersScreenState extends State<FiltersScreen> {
   int _minStars = 0;
   String _distance = 'Within 1 km';
   final Set<String> _categories = {};
+  DateTimeRange? _selectedDateRange;
 
   static const _distances = ['Within 1 km', 'Within 3 km', 'Within 5 km', 'Any distance'];
   static const _allCategories = ['Messes', 'Food', 'Accommodation', 'Gadgets', 'Others'];
@@ -25,6 +26,7 @@ class _FiltersScreenState extends State<FiltersScreen> {
       _minStars = 0;
       _distance = 'Within 1 km';
       _categories.clear();
+      _selectedDateRange = null;
     });
   }
 
@@ -139,6 +141,67 @@ class _FiltersScreenState extends State<FiltersScreen> {
                   }),
                 );
               }).toList(),
+            ),
+            const SizedBox(height: 20),
+
+            // Feature 14: Interactive Datepicker Range Selection
+            Text('Review Date Filter', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            GestureDetector(
+              onTap: () async {
+                final now = DateTime.now();
+                final DateTimeRange? picked = await showDateRangePicker(
+                  context: context,
+                  firstDate: DateTime(2024),
+                  lastDate: now,
+                  initialDateRange: _selectedDateRange ?? DateTimeRange(start: now.subtract(const Duration(days: 30)), end: now),
+                  builder: (context, child) {
+                    return Theme(
+                      data: Theme.of(context).copyWith(
+                        colorScheme: Theme.of(context).colorScheme.copyWith(
+                          primary: AppColors.primary,
+                          onPrimary: Colors.white,
+                        ),
+                      ),
+                      child: child!,
+                    );
+                  },
+                );
+                if (picked != null) {
+                  setState(() => _selectedDateRange = picked);
+                }
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: theme.dividerColor),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.calendar_month_rounded, color: AppColors.primary, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _selectedDateRange == null
+                            ? 'Select date range (Optional)'
+                            : '${_selectedDateRange!.start.day}/${_selectedDateRange!.start.month}/${_selectedDateRange!.start.year} - ${_selectedDateRange!.end.day}/${_selectedDateRange!.end.month}/${_selectedDateRange!.end.year}',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: _selectedDateRange != null ? FontWeight.w600 : FontWeight.normal,
+                          color: theme.textTheme.bodyMedium?.color,
+                        ),
+                      ),
+                    ),
+                    if (_selectedDateRange != null)
+                      GestureDetector(
+                        onTap: () => setState(() => _selectedDateRange = null),
+                        child: const Icon(Icons.clear_rounded, size: 18, color: Colors.grey),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
