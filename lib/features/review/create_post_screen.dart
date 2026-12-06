@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/services/cloud_storage_service.dart';
 import '../../shared/widgets/custom_button.dart';
 import '../../shared/widgets/google_camera_screen.dart';
 import '../../shared/widgets/tailwind_rating_meter.dart';
@@ -120,7 +121,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     });
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (_captionCtrl.text.trim().isEmpty && _mediaPaths.isEmpty && _postType != PostType.request) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Write something or add a photo/video.')),
@@ -140,7 +141,22 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       return;
     }
 
+    final messenger = ScaffoldMessenger.of(context);
     final tagsList = _selectedTags.toList();
+
+    // Upload selected media files to Cloud Storage
+    List<String> uploadedCloudUrls = _mediaPaths;
+    if (_mediaPaths.isNotEmpty) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Uploading media files to Cloud Storage...')),
+      );
+      uploadedCloudUrls = await CloudStorageService.uploadMultipleMedia(
+        localPaths: _mediaPaths,
+        folderName: 'review_attachments',
+      );
+    }
+
+    if (!mounted) return;
 
     Navigator.pop(
       context,
@@ -148,7 +164,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         caption: _captionCtrl.text.trim(),
         category: _category,
         tags: tagsList,
-        mediaPaths: _mediaPaths,
+        mediaPaths: uploadedCloudUrls,
         isReview: _postType == PostType.review,
         isRequest: _postType == PostType.request,
         targetItemName: _targetItemCtrl.text.trim().isNotEmpty ? _targetItemCtrl.text.trim() : null,
