@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 
-/// Mock response for API reviews
+/// Response model for API reviews
 class ApiReview {
   final String id;
   final String name;
@@ -25,6 +28,23 @@ class ApiReview {
     required this.rating,
     required this.stars,
   });
+
+  factory ApiReview.fromJson(Map<String, dynamic> json) {
+    return ApiReview(
+      id: json['id']?.toString() ?? '0',
+      name: json['vendorName'] ?? json['targetItemName'] ?? 'General Place',
+      vendorName: json['vendorName'] ?? json['targetItemName'] ?? 'General Place',
+      area: json['area'] ?? '',
+      category: json['category'] ?? 'Mess',
+      caption: json['body'] != null && (json['body'] as String).length > 40
+          ? '${(json['body'] as String).substring(0, 40)}...'
+          : (json['body'] ?? ''),
+      body: json['body'] ?? '',
+      userName: json['userName'] ?? 'Anonymous',
+      rating: (json['stars'] as num? ?? 0).toDouble(),
+      stars: (json['stars'] as num? ?? 0).toInt(),
+    );
+  }
 }
 
 class ApiResult {
@@ -34,43 +54,32 @@ class ApiResult {
   ApiResult({required this.items, required this.hasNext});
 }
 
-/// A mock API service to satisfy the pagination controller's dependencies.
-/// This allows the project to compile and run without a real backend.
+/// Live REST API Service for ReviewBox connecting to Render.com backend.
 class ApiService {
+  static const String _baseUrl = 'https://reviewbox.onrender.com/api/reviews';
+
   static Future<ApiResult> fetchReviews({
     required int page,
     required int limit,
     required String category,
   }) async {
-    // Simulate network delay
-    await Future.delayed(const Duration(milliseconds: 800));
+    try {
+      final Uri uri = Uri.parse('$_baseUrl?page=$page&limit=$limit&category=$category');
+      final response = await http.get(uri).timeout(const Duration(seconds: 6));
 
-    // Simulate end of data after 3 pages
-    if (page > 3) {
-      return ApiResult(items: [], hasNext: false);
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final List itemsJson = data['data'] ?? [];
+        final bool hasNext = data['pagination']?['hasNext'] ?? false;
+
+        final items = itemsJson.map((j) => ApiReview.fromJson(j)).toList();
+        return ApiResult(items: items, hasNext: hasNext);
+      }
+    } catch (e) {
+      debugPrint('ApiService Fetch Error: $e');
     }
 
-    // Generate mock data
-    final items = List.generate(limit, (i) {
-      final id = (page - 1) * limit + i;
-      return ApiReview(
-        id: 'id_$id',
-        name: 'Review $id',
-        vendorName: 'Vendor $id',
-        area: 'Area $id',
-        category: category == 'All' ? 'Restaurant' : category,
-        caption: 'Short caption $id',
-        body: 'Full review body for review $id. This is where the long text goes.',
-        userName: 'User $id',
-        rating: (id % 5 + 1).toDouble(),
-        stars: (id % 5 + 1),
-      );
-    });
-
-    return ApiResult(
-      items: items,
-      hasNext: page < 3,
-    );
+    // Fallback if offline
+    return ApiResult(items: [], hasNext: false);
   }
 }
-

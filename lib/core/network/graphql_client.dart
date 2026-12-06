@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 /// GraphQL Client Service for ReviewBox.
 /// Connects to /graphql to execute queries & mutations over HTTP POST/GET.
 class GraphQLClientService {
-  static const String _endpoint = 'http://localhost:5000/graphql';
+  static const String _endpoint = 'https://reviewbox.onrender.com/graphql';
 
   /// Execute a GraphQL Query
   static Future<Map<String, dynamic>?> query({
