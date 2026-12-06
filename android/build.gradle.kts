@@ -14,7 +14,22 @@ rootProject.layout.buildDirectory.value(newBuildDir)
 subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
+
+    project.configurations.all {
+        resolutionStrategy {
+            force("androidx.concurrent:concurrent-futures:1.2.0")
+            force("org.jspecify:jspecify:1.0.0")
+        }
+    }
+
+    pluginManager.withPlugin("com.android.library") {
+        dependencies.add("implementation", "androidx.concurrent:concurrent-futures:1.2.0")
+    }
+    pluginManager.withPlugin("com.android.application") {
+        dependencies.add("implementation", "androidx.concurrent:concurrent-futures:1.2.0")
+    }
 }
+
 subprojects {
     project.evaluationDependsOn(":app")
 }
