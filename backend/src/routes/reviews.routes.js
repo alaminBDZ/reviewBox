@@ -1,8 +1,35 @@
 const express = require('express');
 const router = express.Router();
 const store = require('../data/reviews');
+const { ReviewModel, initialSeedReviews } = require('../data/db');
 
 const ADMIN_SECRET = 'reviewbox_admin_secret_2026';
+
+/**
+ * GET /api/reviews/seed - Seed or reset initial dataset in MongoDB Atlas / Memory Store
+ */
+router.get('/seed', async (req, res) => {
+  try {
+    if (process.env.MONGODB_URI) {
+      await ReviewModel.deleteMany({});
+      const seeded = await ReviewModel.insertMany(initialSeedReviews);
+      return res.json({
+        success: true,
+        message: 'MongoDB Atlas Cloud Database seeded successfully!',
+        count: seeded.length,
+        data: seeded,
+      });
+    }
+  } catch (e) {
+    console.error('Seed Error:', e);
+  }
+
+  res.json({
+    success: true,
+    message: 'ReviewBox server running with seeded initial review dataset.',
+    data: store.getAll(),
+  });
+});
 
 // Persistent core server user preferences store
 let userPreferences = {
