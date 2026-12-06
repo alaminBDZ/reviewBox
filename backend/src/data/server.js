@@ -1,10 +1,14 @@
 const express = require('express');
 const cors = require('cors');
+const { connectDB } = require('./db');
 const reviewsRouter = require('../routes/reviews.routes');
 const graphqlRouter = require('../routes/graphql.routes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+// Connect to MongoDB Atlas if MONGODB_URI is configured
+connectDB();
 
 app.use(cors());
 app.use(express.json());
