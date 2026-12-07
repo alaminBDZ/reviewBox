@@ -128,10 +128,31 @@ class SessionService {
     return prefs.getBool(_keyPermissionsRequested) ?? false;
   }
 
-  /// Cache user profile data map
+  /// Cache user profile data map with automatic JSON sanitization
   static Future<void> cacheUserProfile(Map<String, dynamic> data) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyCachedUserData, jsonEncode(data));
+    final cleanMap = _sanitizeForJson(data);
+    await prefs.setString(_keyCachedUserData, jsonEncode(cleanMap));
+  }
+
+  static Map<String, dynamic> _sanitizeForJson(Map<String, dynamic> input) {
+    final Map<String, dynamic> clean = {};
+    input.forEach((key, value) {
+      if (value is DateTime) {
+        clean[key] = value.toIso8601String();
+      } else if (value != null && value.runtimeType.toString().contains('Timestamp')) {
+        clean[key] = value.toString();
+      } else if (value != null && value.runtimeType.toString().contains('FieldValue')) {
+        clean[key] = DateTime.now().toIso8601String();
+      } else if (value is Map<String, dynamic>) {
+        clean[key] = _sanitizeForJson(value);
+      } else if (value is String || value is num || value is bool || value == null) {
+        clean[key] = value;
+      } else {
+        clean[key] = value.toString();
+      }
+    });
+    return clean;
   }
 
   /// Retrieve cached user profile map

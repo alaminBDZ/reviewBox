@@ -9,9 +9,6 @@ import '../../shared/widgets/app_logo.dart';
 import '../home/home_screen.dart';
 import 'signup_screen.dart';
 
-const String kDemoEmail = 'demo@reviewbox.com';
-const String kDemoPassword = 'demo1234';
-
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -78,24 +75,6 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _loading = true;
     });
-
-    // Handle Demo Account directly
-    if (email == kDemoEmail) {
-      try {
-        await FirebaseAuth.instance.signInAnonymously();
-      } catch (_) {}
-      await SessionService.saveSession(email: kDemoEmail, isGuest: true);
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-      });
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
-        (route) => false,
-      );
-      return;
-    }
 
     try {
       // Firebase Authentication Login
@@ -220,11 +199,27 @@ class _LoginScreenState extends State<LoginScreen> {
           };
 
           await userDocRef.set(userData);
-          await SessionService.cacheUserProfile(userData);
+
+          final cacheData = {
+            'uid': user.uid,
+            'name': displayName,
+            'username': uniqueUsername,
+            'email': user.email ?? '',
+            'bio': 'Student, University of Chittagong 🎓',
+            'reviewsCount': 0,
+            'helpfulVotes': 0,
+            'savedCount': 0,
+            'createdAt': DateTime.now().toIso8601String(),
+          };
+          await SessionService.cacheUserProfile(cacheData);
         } else {
           final data = docSnap.data();
           if (data != null) {
-            await SessionService.cacheUserProfile(data);
+            final cacheData = Map<String, dynamic>.from(data);
+            if (cacheData['createdAt'] != null) {
+              cacheData['createdAt'] = cacheData['createdAt'].toString();
+            }
+            await SessionService.cacheUserProfile(cacheData);
           }
         }
       }
@@ -426,38 +421,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       : const Text('Log In'),
                 ),
 
-                const SizedBox(height: 14),
-
-                // INSTANT DEMO GUEST LOGIN BUTTON
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    try {
-                      await FirebaseAuth.instance.signInAnonymously();
-                    } catch (_) {}
-                    await SessionService.saveSession(
-                      email: 'demo@reviewbox.com',
-                      isGuest: true,
-                    );
-                    if (!context.mounted) return;
-                    Navigator.pushAndRemoveUntil(
-                      context,
-                      MaterialPageRoute(builder: (_) => const HomeScreen()),
-                      (route) => false,
-                    );
-                  },
-                  icon: const Icon(Icons.flash_on_rounded, color: AppColors.secondary),
-                  label: const Text(
-                    '⚡ Instant Demo Guest Login',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.secondary,
-                    side: const BorderSide(color: AppColors.secondary, width: 1.5),
-                    minimumSize: const Size.fromHeight(52),
-                  ),
-                ),
-
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
 
                 // GOOGLE SIGN IN BUTTON
                 OutlinedButton.icon(
@@ -480,45 +444,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 16),
-
-                // DEMO AUTOFILL TILE
-                GestureDetector(
-                  onTap: () {
-                    _emailCtrl.text = kDemoEmail;
-                    _passCtrl.text = kDemoPassword;
-                  },
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.secondary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppColors.secondary.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.info_outline_rounded,
-                            color: AppColors.secondary, size: 20),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Demo: $kDemoEmail / $kDemoPassword  (tap to autofill)',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: theme.textTheme.bodyMedium?.color,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 24),
+                const SizedBox(height: 28),
 
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
