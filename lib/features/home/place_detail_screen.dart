@@ -40,12 +40,12 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
   bool _saved = false;
 
   static const _reviews = [
-    _ReviewItem('Nafis Ahmed', 'N', '2 weeks ago',
-        'Food quality is good and environment is student friendly. Overall a great place for CU students.', 4, 12),
-    _ReviewItem('Farhan Sadik', 'F', '1 month ago',
-        'Affordable and clean. Owner is very cooperative with rent and timing.', 5, 8),
-    _ReviewItem('Mim Chowdhury', 'M', '2 months ago',
-        'Decent food but portion size could be a bit bigger for the price.', 3, 4),
+    _ReviewItem('Md. Alamin Molla', 'A', '2 hours ago',
+        'SubhanAllah! Clean environment, friendly mess owner, and delicious daily halal meals for CU students.', 5, 18),
+    _ReviewItem('Tariq Hasan', 'T', '1 week ago',
+        'Great location near CU campus with high-speed internet and generator backup for study.', 4, 12),
+    _ReviewItem('Omar Farooq', 'O', '1 month ago',
+        'Affordable monthly meal charge and cooperative room partners. Highly recommended!', 5, 8),
   ];
 
   @override

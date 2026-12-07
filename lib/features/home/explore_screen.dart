@@ -44,9 +44,9 @@ class ExploreScreen extends StatelessWidget {
   ];
 
   static const _recent = [
-    _RecentReviewItem('Tanmoy Hasan', '2 hours ago', 'T'),
-    _RecentReviewItem('Farhan Kabir', '5 hours ago', 'F'),
-    _RecentReviewItem('Nusrat Jahan', '1 day ago', 'N'),
+    _RecentReviewItem('Md. Alamin Molla', '2 hours ago', 'A'),
+    _RecentReviewItem('Tariq Hasan', '4 hours ago', 'T'),
+    _RecentReviewItem('Omar Farooq', '1 day ago', 'O'),
   ];
 
   @override

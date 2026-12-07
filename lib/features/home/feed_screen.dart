@@ -117,10 +117,138 @@ class _FeedScreenState extends State<FeedScreen> {
   @override
   void initState() {
     super.initState();
+    _reviews.addAll(_getDummyReviews());
     _loadUserPermissions();
     RecommendationService.init();
     _fetchReviewsFromBackend();
     _scrollController.addListener(_onScroll);
+  }
+
+  static List<_Review> _getDummyReviews() {
+    return [
+      _Review(
+        id: 'rev_dummy_1',
+        name: 'Md. Alamin Molla',
+        avatarLetter: 'A',
+        timeAgo: '2 hours ago',
+        place: 'Shams Mess, Zakir Hossain Road',
+        category: 'Mess',
+        caption:
+            'SubhanAllah! Highly recommend Shams Mess for university students. Extremely clean rooms, high-speed Wi-Fi for studying, and fresh halal food served 3 times daily. Monthly meal system is very affordable (৳ 3,400/month)!',
+        rating: 4.8,
+        up: 42,
+        down: 1,
+        tags: ['#BudgetFriendly', '#CleanFood', '#NearCampus', '#FastWifi'],
+        comments: [
+          Comment(
+            id: 'c_1',
+            name: 'Tariq Hasan',
+            text: 'Brother Alamin, do they have 24/7 generator backup during summer?',
+            time: '1h',
+          ),
+          Comment(
+            id: 'c_2',
+            name: 'Md. Alamin Molla',
+            text: 'Yes Tariq! Instant IPS generator backup for fans and lights.',
+            time: '45m',
+          ),
+        ],
+      ),
+      _Review(
+        id: 'rev_dummy_2',
+        name: 'Tariq Hasan',
+        avatarLetter: 'T',
+        timeAgo: '4 hours ago',
+        place: 'Kacchi Bhai GEC, Chattogram',
+        category: 'Restaurant',
+        caption:
+            'Alhamdulillah! Celebrating our CSE semester finals at Kacchi Bhai GEC. The mutton kacchi biryani was cooked to perfection with tender mutton, aromatic basmati rice, and cold borhani. Must try for campus treats!',
+        rating: 5.0,
+        up: 38,
+        down: 0,
+        tags: ['#CleanFood', '#StudentDiscount', '#GoodService'],
+        comments: [
+          Comment(
+            id: 'c_3',
+            name: 'Omar Farooq',
+            text: 'Is there any student ID discount available?',
+            time: '2h',
+          ),
+          Comment(
+            id: 'c_4',
+            name: 'Tariq Hasan',
+            text: 'Yes! 10% discount on showing CU Student ID card.',
+            time: '1h',
+          ),
+        ],
+      ),
+      _Review(
+        id: 'rev_dummy_3',
+        name: 'Omar Farooq',
+        avatarLetter: 'O',
+        timeAgo: '1 day ago',
+        place: 'Green Life Mess, 2 No. Gate',
+        category: 'Mess',
+        caption:
+            'Green Life Mess has been my home for 2 years now. Peaceful environment for study, attached bathroom options, and delicious fish curry on Fridays. Mess manager Md. Rashid uncle is very cooperative.',
+        rating: 4.5,
+        up: 29,
+        down: 0,
+        tags: ['#QuietPlace', '#CleanFood', '#ACRoom'],
+      ),
+      _Review(
+        id: 'rev_dummy_4',
+        name: 'Hamza Rahman',
+        avatarLetter: 'H',
+        timeAgo: '2 days ago',
+        place: 'CU Food Court, University Area',
+        category: 'Restaurant',
+        caption:
+            'Quick lunch spot right near the Science Faculty! Hot parathas, dal, and fresh tea between lectures. Very economic pricing for everyday student lunch.',
+        rating: 4.2,
+        up: 19,
+        down: 0,
+        tags: ['#NearCampus', '#BudgetFriendly'],
+      ),
+      _Review(
+        id: 'rev_dummy_5',
+        name: 'Zayd Al-Mansur',
+        avatarLetter: 'Z',
+        timeAgo: '2 days ago',
+        place: 'Laptop Studio CU, Reazuddin Bazar',
+        category: 'Gadget',
+        caption:
+            'Upgraded my laptop SSD and RAM here for programming projects. Quick 2-hour service, genuine warranty, and student-friendly pricing. Recommended for all CSE students!',
+        rating: 4.9,
+        up: 31,
+        down: 1,
+        tags: ['#GoodService', '#StudentDiscount'],
+      ),
+      _Review(
+        id: 'rev_dummy_6',
+        name: 'Bilal Hossain',
+        avatarLetter: 'B',
+        timeAgo: '3 days ago',
+        place: 'Chattogram Campus Area',
+        category: 'Accommodation',
+        caption:
+            'Assalamu Alaikum brothers! Looking for an AC single room mess near 2 No. Gate or 1 No. Gate with fast Wi-Fi and quiet atmosphere for Masters study. Any recommendations?',
+        rating: 0.0,
+        up: 15,
+        down: 0,
+        isReview: false,
+        isRequest: true,
+        tags: ['#ACRoom', '#QuietPlace', '#NearCampus'],
+        comments: [
+          Comment(
+            id: 'c_5',
+            name: 'Md. Alamin Molla',
+            text: 'Check out Shams Mess near Zakir Hossain Road brother, single AC rooms are available!',
+            time: '3h',
+          ),
+        ],
+      ),
+    ];
   }
 
   Future<void> _loadUserPermissions() async {
@@ -152,6 +280,18 @@ class _FeedScreenState extends State<FeedScreen> {
         final authorName = apiItem.userName.isNotEmpty ? apiItem.userName : 'Student';
         final initialLetter = authorName[0].toUpperCase();
 
+        final parsedComments = apiItem.commentsList.map((c) {
+          if (c is Map) {
+            return Comment(
+              id: c['id']?.toString() ?? 'c_${DateTime.now().millisecondsSinceEpoch}',
+              name: c['name']?.toString() ?? 'Anonymous',
+              text: c['text']?.toString() ?? '',
+              time: c['time']?.toString() ?? 'Just now',
+            );
+          }
+          return Comment(name: 'Student', text: c.toString(), time: 'Just now');
+        }).toList();
+
         return _Review(
           id: apiItem.id,
           name: authorName,
@@ -161,21 +301,32 @@ class _FeedScreenState extends State<FeedScreen> {
           category: apiItem.category,
           caption: apiItem.body,
           rating: apiItem.rating,
-          up: 0,
-          down: 0,
+          up: apiItem.up,
+          down: apiItem.down,
           isReview: !apiItem.isRequest,
           isRequest: apiItem.isRequest,
           tags: apiItem.tags,
+          comments: parsedComments,
         );
       }).toList();
 
       setState(() {
         _reviews.clear();
         _reviews.addAll(fetched);
+        // Include dummy showcase items if not already present
+        for (final dummy in _getDummyReviews()) {
+          if (!_reviews.any((r) => r.id == dummy.id || (r.name == dummy.name && r.caption == dummy.caption))) {
+            _reviews.add(dummy);
+          }
+        }
         _isFetchingServer = false;
       });
     } else {
-      setState(() => _isFetchingServer = false);
+      setState(() {
+        _reviews.clear();
+        _reviews.addAll(_getDummyReviews());
+        _isFetchingServer = false;
+      });
     }
   }
 
@@ -236,9 +387,16 @@ class _FeedScreenState extends State<FeedScreen> {
         _recordInteraction(r, weight: 2.0);
       }
     });
+
+    // Persist reaction permanently to MongoDB Atlas via Render backend
+    ApiService.reactToReview(
+      reviewId: r.id,
+      reactionType: type.name,
+      userName: _currentUserName.isNotEmpty ? _currentUserName : 'You',
+    );
   }
 
-  void _editPost(_Review r, String newCaption, double newRating) {
+  void _editPost(_Review r, String newCaption, double newRating) async {
     final bool isOwner = r.name == 'You' ||
         (_currentUserName.isNotEmpty &&
             r.name.trim().toLowerCase() == _currentUserName.trim().toLowerCase());
@@ -256,8 +414,17 @@ class _FeedScreenState extends State<FeedScreen> {
       r.caption = newCaption;
       r.rating = newRating;
     });
+
+    await ApiService.updateReview(
+      reviewId: r.id,
+      body: newCaption,
+      stars: newRating,
+      userName: _currentUserName,
+    );
+
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Post updated successfully!')),
+      const SnackBar(content: Text('Post updated permanently on server!')),
     );
   }
 
@@ -279,7 +446,7 @@ class _FeedScreenState extends State<FeedScreen> {
       _reviews.removeWhere((item) => item.id == r.id);
     });
 
-    await ApiService.deleteReview(r.id);
+    await ApiService.deleteReview(r.id, userName: _currentUserName);
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -289,7 +456,12 @@ class _FeedScreenState extends State<FeedScreen> {
 
   void _openComments(_Review r) {
     _recordInteraction(r, weight: 1.5);
-    showCommentSheet(context, reviewTitle: r.name, initialComments: r.comments);
+    showCommentSheet(
+      context,
+      reviewTitle: r.name,
+      initialComments: r.comments,
+      reviewId: r.id,
+    );
   }
 
   void _openShare(_Review r) {

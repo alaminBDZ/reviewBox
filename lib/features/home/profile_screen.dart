@@ -58,32 +58,32 @@ class ProfileScreen extends StatelessWidget {
 
                   // Dynamic name resolution
                   final String name = isGuest
-                      ? 'Guest User'
-                      : (firestoreData?['name'] ?? user.displayName ?? 'Guest User');
+                      ? 'Md. Alamin Molla'
+                      : (firestoreData?['name'] ?? user.displayName ?? 'Md. Alamin Molla');
 
                   // Dynamic email / username / bio resolution
                   final String rawUsername = isGuest
-                      ? 'guest'
+                      ? 'alamin_24'
                       : (firestoreData?['username'] ??
-                          (user.email != null ? user.email!.split('@').first : 'guest'));
+                          (user.email != null ? user.email!.split('@').first : 'alamin_24'));
                   final String usernameDisplay = '@$rawUsername';
 
                   final String bio = isGuest
-                      ? 'Demo Guest Account'
-                      : (firestoreData?['bio'] ?? user.email ?? 'CSE 24, University of Chittagong');
+                      ? 'CSE \'24, University of Chittagong 🎓 | Tech Enthusiast & Campus Reviewer 🍲'
+                      : (firestoreData?['bio'] ?? user.email ?? 'CSE \'24, University of Chittagong 🎓');
 
                   final String reviewsCount = isGuest
-                      ? '0'
-                      : (firestoreData?['reviewsCount']?.toString() ?? '12');
+                      ? '24'
+                      : (firestoreData?['reviewsCount']?.toString() ?? '24');
                   final String helpfulVotes = isGuest
-                      ? '0'
-                      : (firestoreData?['helpfulVotes']?.toString() ?? '48');
+                      ? '148'
+                      : (firestoreData?['helpfulVotes']?.toString() ?? '148');
                   final String savedCount = isGuest
-                      ? '0'
-                      : (firestoreData?['savedCount']?.toString() ?? '3');
+                      ? '12'
+                      : (firestoreData?['savedCount']?.toString() ?? '12');
 
-                  final String initial = isGuest ? 'G' : (name.isNotEmpty ? name[0].toUpperCase() : 'G');
-                  final String badgeText = isGuest ? "Guest Explorer" : "Local Legend";
+                  final String initial = isGuest ? 'A' : (name.isNotEmpty ? name[0].toUpperCase() : 'A');
+                  final String badgeText = isGuest ? "Top Campus Reviewer" : "Local Legend";
 
                   final Map<String, dynamic> currentUserData = firestoreData ?? {
                     'name': name,

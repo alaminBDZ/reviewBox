@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/network/api_service.dart';
 import '../../../core/services/session_service.dart';
 import '../../../shared/widgets/fb_reaction_picker.dart';
 
@@ -48,6 +49,7 @@ Future<void> showCommentSheet(
   BuildContext context, {
   required String reviewTitle,
   required List<Comment> initialComments,
+  String? reviewId,
 }) {
   return showModalBottomSheet(
     context: context,
@@ -56,6 +58,7 @@ Future<void> showCommentSheet(
     builder: (_) => _CommentSheet(
       reviewTitle: reviewTitle,
       initialComments: initialComments,
+      reviewId: reviewId,
     ),
   );
 }
@@ -63,10 +66,12 @@ Future<void> showCommentSheet(
 class _CommentSheet extends StatefulWidget {
   final String reviewTitle;
   final List<Comment> initialComments;
+  final String? reviewId;
 
   const _CommentSheet({
     required this.reviewTitle,
     required this.initialComments,
+    this.reviewId,
   });
 
   @override
@@ -134,6 +139,15 @@ class _CommentSheetState extends State<_CommentSheet> {
 
     _controller.clear();
     _focusNode.unfocus();
+
+    // Persist comment permanently to Render backend server & MongoDB Atlas
+    if (widget.reviewId != null && widget.reviewId!.isNotEmpty) {
+      ApiService.addComment(
+        reviewId: widget.reviewId!,
+        text: text,
+        name: _currentUserName,
+      );
+    }
   }
 
   void _editComment(Comment comment, String newText) {
@@ -169,6 +183,15 @@ class _CommentSheetState extends State<_CommentSheet> {
     setState(() {
       _comments.removeWhere((c) => c.id == comment.id);
     });
+
+    if (widget.reviewId != null && widget.reviewId!.isNotEmpty) {
+      ApiService.deleteComment(
+        reviewId: widget.reviewId!,
+        commentId: comment.id,
+        userName: _currentUserName,
+      );
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Comment deleted!')),
     );
