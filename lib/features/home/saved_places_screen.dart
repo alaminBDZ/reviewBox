@@ -1,15 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/services/saved_places_service.dart';
 import 'place_detail_screen.dart';
-
-class _SavedItem {
-  final String name, area, category;
-  final double rating;
-  final int reviewCount;
-
-  _SavedItem(this.name, this.area, this.category, this.rating, this.reviewCount);
-}
 
 class SavedPlacesScreen extends StatefulWidget {
   const SavedPlacesScreen({super.key});
@@ -22,23 +15,41 @@ class _SavedPlacesScreenState extends State<SavedPlacesScreen> {
   static const _categories = ['All', 'Messes', 'Food', 'Accommodation', 'Gadgets'];
   String _category = 'All';
 
-  final List<_SavedItem> _saved = [
-    _SavedItem('Shams Mess', 'Zakir Hossain Road', 'Messes', 4.3, 120),
-    _SavedItem('CU Food Court', 'University Area', 'Food', 4.1, 98),
-    _SavedItem('Laptop Studio CU', 'Gadget Store', 'Gadgets', 4.5, 85),
-  ];
+  List<SavedItem> _saved = [];
+  bool _loading = true;
 
-  void _unsave(_SavedItem item) {
-    setState(() => _saved.remove(item));
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedPlaces();
+  }
+
+  Future<void> _loadSavedPlaces() async {
+    setState(() => _loading = true);
+    final list = await SavedPlacesService.getSavedPlaces();
+    if (mounted) {
+      setState(() {
+        _saved = list;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _unsave(SavedItem item) async {
+    setState(() => _saved.removeWhere((i) => i.name.trim().toLowerCase() == item.name.trim().toLowerCase()));
+    await SavedPlacesService.removeSavedPlace(item.name);
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${item.name} removed from saved.')),
+      SnackBar(content: Text('${item.name} permanently removed from saved.')),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final visible = _category == 'All' ? _saved : _saved.where((s) => s.category == _category).toList();
+    final visible = _category == 'All'
+        ? _saved
+        : _saved.where((s) => s.category.toLowerCase() == _category.toLowerCase()).toList();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Saved Places')),
@@ -67,43 +78,49 @@ class _SavedPlacesScreenState extends State<SavedPlacesScreen> {
           ),
           const Divider(height: 1),
           Expanded(
-            child: visible.isEmpty
-                ? Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.bookmark_border_rounded, size: 48, color: AppColors.lightTextSecondary),
-                  const SizedBox(height: 10),
-                  Text('No saved places yet.', style: theme.textTheme.bodyMedium),
-                ],
-              ),
-            )
-                : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: visible.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (_, i) => _buildTile(theme, visible[i]),
-            ),
+            child: _loading
+                ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+                : visible.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.bookmark_border_rounded, size: 48, color: AppColors.lightTextSecondary),
+                            const SizedBox(height: 10),
+                            Text('No saved places yet.', style: theme.textTheme.bodyMedium),
+                          ],
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: visible.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 12),
+                        itemBuilder: (_, i) => _buildTile(theme, visible[i]),
+                      ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildTile(ThemeData theme, _SavedItem item) {
+  Widget _buildTile(ThemeData theme, SavedItem item) {
     return InkWell(
       borderRadius: BorderRadius.circular(16),
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => PlaceDetailScreen(
-            name: item.name,
-            area: item.area,
-            rating: item.rating,
-            reviewCount: item.reviewCount,
+      onTap: () async {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => PlaceDetailScreen(
+              name: item.name,
+              area: item.area,
+              category: item.category,
+              rating: item.rating,
+              reviewCount: item.reviewCount,
+            ),
           ),
-        ),
-      ),
+        );
+        _loadSavedPlaces();
+      },
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(

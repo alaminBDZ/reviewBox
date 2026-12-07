@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/services/directions_service.dart';
 import '../../core/services/report_export_service.dart';
+import '../../core/services/saved_places_service.dart';
 import '../../shared/widgets/tailwind_rating_meter.dart';
 import '../review/widgets/share_sheet.dart';
-import 'map_view_screen.dart';
 import 'write_review_screen.dart';
 
 class PlaceDetailScreen extends StatefulWidget {
@@ -47,6 +48,40 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
     _ReviewItem('Omar Farooq', 'O', '1 month ago',
         'Affordable monthly meal charge and cooperative room partners. Highly recommended!', 5, 8),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _checkSavedStatus();
+  }
+
+  Future<void> _checkSavedStatus() async {
+    final isSaved = await SavedPlacesService.isSaved(widget.name);
+    if (mounted) {
+      setState(() => _saved = isSaved);
+    }
+  }
+
+  Future<void> _toggleSaved() async {
+    final item = SavedItem(
+      name: widget.name,
+      area: widget.area,
+      category: widget.category,
+      rating: widget.rating,
+      reviewCount: widget.reviewCount,
+    );
+    final newSavedStatus = await SavedPlacesService.toggleSaved(item);
+    if (mounted) {
+      setState(() => _saved = newSavedStatus);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            newSavedStatus ? '${widget.name} permanently saved!' : '${widget.name} removed from saved places.',
+          ),
+        ),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -136,14 +171,12 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
                     children: [
                       _actionButton(theme, _saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                           'Save', color: _saved ? AppColors.downvote : null,
-                          onTap: () => setState(() => _saved = !_saved)),
+                          onTap: _toggleSaved),
                       const SizedBox(width: 10),
                       _actionButton(theme, Icons.directions_rounded, 'Direction', onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => MapViewScreen(selectedPlaceName: widget.name),
-                          ),
+                        DirectionsService.openGoogleMapsDirections(
+                          placeName: widget.name,
+                          area: widget.area,
                         );
                       }),
                       const SizedBox(width: 10),
@@ -232,7 +265,44 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
               'clean environment and decent food. Suitable for university students.',
           style: theme.textTheme.bodyLarge,
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: theme.dividerColor),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.location_on_rounded, color: AppColors.primary, size: 28),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      DirectionsService.calculateRealDistance(widget.name),
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    Text(widget.area, style: theme.textTheme.bodyMedium),
+                  ],
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: () {
+                  DirectionsService.openGoogleMapsDirections(
+                    placeName: widget.name,
+                    area: widget.area,
+                  );
+                },
+                icon: const Icon(Icons.navigation_rounded, size: 16),
+                label: const Text('Directions'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/services/directions_service.dart';
 import 'place_detail_screen.dart';
 
 class _MapPlace {
@@ -63,33 +64,33 @@ class _MapViewScreenState extends State<MapViewScreen> {
       name: 'Shams Mess',
       area: 'Zakir Hossain Road',
       category: 'Mess',
-      rating: 4.4,
+      rating: 4.8,
       reviewCount: 120,
-      price: '৳ 2,500/mo',
+      price: '৳ 3,400/mo',
       topReviewSnippet: 'Clean rooms and good food quality near campus.',
-      location: LatLng(22.4716, 91.7877),
+      location: LatLng(22.3615, 91.8210),
     ),
     _MapPlace(
       id: 'p2',
       name: 'CU Food Court',
       area: 'University Area',
       category: 'Restaurant',
-      rating: 4.1,
+      rating: 4.2,
       reviewCount: 98,
       price: '৳ 120/meal',
-      topReviewSnippet: 'Affordable mutton kacchi and fresh borhani.',
-      location: LatLng(22.4750, 91.7910),
+      topReviewSnippet: 'Affordable meals and hot parathas between classes.',
+      location: LatLng(22.4716, 91.7877),
     ),
     _MapPlace(
       id: 'p3',
       name: 'Laptop Studio CU',
       area: 'Reazuddin Bazar',
       category: 'Gadget',
-      rating: 4.5,
+      rating: 4.9,
       reviewCount: 85,
       price: 'Refurbished Deals',
       topReviewSnippet: 'Fast SSD upgrade and reliable laptop repairs.',
-      location: LatLng(22.4680, 91.7850),
+      location: LatLng(22.3500, 91.8320),
     ),
     _MapPlace(
       id: 'p4',
@@ -100,7 +101,7 @@ class _MapViewScreenState extends State<MapViewScreen> {
       reviewCount: 92,
       price: '৳ 2,800/mo',
       topReviewSnippet: '24/7 water supply & high-speed Wi-Fi.',
-      location: LatLng(22.4735, 91.7820),
+      location: LatLng(22.4680, 91.7920),
     ),
     _MapPlace(
       id: 'p5',
@@ -118,7 +119,7 @@ class _MapViewScreenState extends State<MapViewScreen> {
       name: 'Kacchi Bhai GEC',
       area: 'GEC Circle',
       category: 'Restaurant',
-      rating: 4.8,
+      rating: 5.0,
       reviewCount: 150,
       price: '৳ 220/plate',
       topReviewSnippet: 'Best mutton biryani with generous portions.',
@@ -763,24 +764,44 @@ class _MapViewScreenState extends State<MapViewScreen> {
             style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic),
           ),
           const SizedBox(height: 14),
-          ElevatedButton.icon(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => PlaceDetailScreen(
-                  name: p.name,
-                  area: p.area,
-                  category: p.category,
-                  rating: p.rating,
-                  reviewCount: p.reviewCount,
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    DirectionsService.openGoogleMapsDirections(
+                      placeName: p.name,
+                      area: p.area,
+                      location: p.location,
+                    );
+                  },
+                  icon: const Icon(Icons.directions_rounded),
+                  label: const Text('Directions'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.secondary,
+                  ),
                 ),
               ),
-            ),
-            icon: const Icon(Icons.rate_review_rounded),
-            label: const Text('View Place & Reviews'),
-            style: ElevatedButton.styleFrom(
-              minimumSize: const Size.fromHeight(46),
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PlaceDetailScreen(
+                        name: p.name,
+                        area: p.area,
+                        category: p.category,
+                        rating: p.rating,
+                        reviewCount: p.reviewCount,
+                      ),
+                    ),
+                  ),
+                  icon: const Icon(Icons.rate_review_rounded),
+                  label: const Text('View Place'),
+                ),
+              ),
+            ],
           ),
         ],
       ),
