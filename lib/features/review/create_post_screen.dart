@@ -5,7 +5,6 @@ import '../../core/constants/app_colors.dart';
 import '../../core/services/cloud_storage_service.dart';
 import '../../shared/widgets/custom_button.dart';
 import '../../shared/widgets/google_camera_screen.dart';
-import '../../shared/widgets/tailwind_rating_meter.dart';
 
 enum PostType { review, post, request }
 
@@ -42,7 +41,6 @@ class CreatePostScreen extends StatefulWidget {
 class _CreatePostScreenState extends State<CreatePostScreen> {
   final _captionCtrl = TextEditingController();
   final _targetItemCtrl = TextEditingController();
-  final _customTagCtrl = TextEditingController();
 
   late PostType _postType;
   final List<String> _mediaPaths = [];
@@ -82,13 +80,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   void dispose() {
     _captionCtrl.dispose();
     _targetItemCtrl.dispose();
-    _customTagCtrl.dispose();
     super.dispose();
-  }
-
-  bool _isVideo(String path) {
-    final lower = path.toLowerCase();
-    return lower.endsWith('.mp4') || lower.endsWith('.mov') || lower.endsWith('.mkv');
   }
 
   Future<void> _pickMedia() async {
@@ -132,9 +124,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               onTap: () async {
                 Navigator.pop(ctx);
                 setState(() => _picking = true);
-                // Sample cloud image URL or picked path for fluently attaching
-                final sampleImage =
-                    'https://img.youtube.com/vi/CLSbSlIcr88/hqdefault.jpg';
+                const sampleImage = 'https://img.youtube.com/vi/CLSbSlIcr88/hqdefault.jpg';
                 setState(() {
                   _mediaPaths.add(sampleImage);
                   _picking = false;
@@ -152,16 +142,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   void _removeMedia(int index) {
     setState(() => _mediaPaths.removeAt(index));
-  }
-
-  void _addCustomTag() {
-    String text = _customTagCtrl.text.trim();
-    if (text.isEmpty) return;
-    if (!text.startsWith('#')) text = '#$text';
-    setState(() {
-      _selectedTags.add(text);
-      _customTagCtrl.clear();
-    });
   }
 
   Future<void> _submit() async {
@@ -187,7 +167,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final tagsList = _selectedTags.toList();
 
-    // Upload selected media files to Cloud Storage
     List<String> uploadedCloudUrls = _mediaPaths;
     if (_mediaPaths.isNotEmpty) {
       messenger.showSnackBar(
@@ -218,8 +197,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -275,7 +252,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _category,
+                    initialValue: _category,
                     decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 12)),
                     items: _categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
                     onChanged: (v) => setState(() => _category = v ?? _category),

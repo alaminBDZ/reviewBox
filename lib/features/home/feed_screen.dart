@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/network/api_service.dart';
 import '../../core/services/recommendation_service.dart';
 import '../../core/services/session_service.dart';
 import '../../shared/widgets/ai_assistant_dialog.dart';
@@ -111,13 +112,14 @@ class _FeedScreenState extends State<FeedScreen> {
 
   final ScrollController _scrollController = ScrollController();
   bool _isLoadingMore = false;
-  final bool _hasMorePages = false;
+  bool _isFetchingServer = true;
 
   @override
   void initState() {
     super.initState();
     _loadUserPermissions();
     RecommendationService.init();
+    _fetchReviewsFromBackend();
     _scrollController.addListener(_onScroll);
   }
 
@@ -129,6 +131,51 @@ class _FeedScreenState extends State<FeedScreen> {
         _currentUserName = name;
         _isAdmin = admin;
       });
+    }
+  }
+
+  /// Fetch live posts from Render.com server & MongoDB Atlas
+  Future<void> _fetchReviewsFromBackend() async {
+    if (!mounted) return;
+    setState(() => _isFetchingServer = true);
+
+    final result = await ApiService.fetchReviews(
+      page: 1,
+      limit: 30,
+      category: _category,
+    );
+
+    if (!mounted) return;
+
+    if (result.items.isNotEmpty) {
+      final List<_Review> fetched = result.items.map((apiItem) {
+        final authorName = apiItem.userName.isNotEmpty ? apiItem.userName : 'Student';
+        final initialLetter = authorName[0].toUpperCase();
+
+        return _Review(
+          id: apiItem.id,
+          name: authorName,
+          avatarLetter: initialLetter,
+          timeAgo: 'Recent',
+          place: apiItem.area.isNotEmpty ? apiItem.area : 'Campus, Chattogram',
+          category: apiItem.category,
+          caption: apiItem.body,
+          rating: apiItem.rating,
+          up: 0,
+          down: 0,
+          isReview: !apiItem.isRequest,
+          isRequest: apiItem.isRequest,
+          tags: apiItem.tags,
+        );
+      }).toList();
+
+      setState(() {
+        _reviews.clear();
+        _reviews.addAll(fetched);
+        _isFetchingServer = false;
+      });
+    } else {
+      setState(() => _isFetchingServer = false);
     }
   }
 
@@ -147,7 +194,7 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Future<void> _loadMoreReviews() async {
-    if (_isLoadingMore || !_hasMorePages) return;
+    if (_isLoadingMore) return;
     setState(() => _isLoadingMore = true);
     await Future.delayed(const Duration(milliseconds: 600));
     if (!mounted) return;
@@ -156,15 +203,7 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Future<void> _handleRefresh() async {
     await _loadUserPermissions();
-    await Future.delayed(const Duration(milliseconds: 600));
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Feed updated'),
-        duration: Duration(seconds: 1),
-      ),
-    );
+    await _fetchReviewsFromBackend();
   }
 
   void _recordInteraction(_Review r, {double weight = 1.0}) {
@@ -222,7 +261,7 @@ class _FeedScreenState extends State<FeedScreen> {
     );
   }
 
-  void _deletePost(_Review r) {
+  Future<void> _deletePost(_Review r) async {
     final bool isOwner = r.name == 'You' ||
         (_currentUserName.isNotEmpty &&
             r.name.trim().toLowerCase() == _currentUserName.trim().toLowerCase());
@@ -239,8 +278,12 @@ class _FeedScreenState extends State<FeedScreen> {
     setState(() {
       _reviews.removeWhere((item) => item.id == r.id);
     });
+
+    await ApiService.deleteReview(r.id);
+
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Post deleted successfully!')),
+      const SnackBar(content: Text('Post deleted permanently from server!')),
     );
   }
 
@@ -267,27 +310,44 @@ class _FeedScreenState extends State<FeedScreen> {
     final String initialLetter =
         authorName.isNotEmpty ? authorName[0].toUpperCase() : 'Y';
 
+    // 1. Create locally for instant UI update
+    final newLocalReview = _Review(
+      name: authorName,
+      avatarLetter: initialLetter,
+      timeAgo: 'Just now',
+      place: 'Campus, Chattogram',
+      category: result.category,
+      caption: result.caption,
+      rating: result.rating,
+      up: 0,
+      down: 0,
+      isReview: result.isReview,
+      isRequest: result.isRequest,
+      targetItemName: result.targetItemName,
+      tags: result.tags,
+      mediaPaths: result.mediaPaths,
+    );
+
     setState(() {
-      _reviews.insert(
-        0,
-        _Review(
-          name: authorName,
-          avatarLetter: initialLetter,
-          timeAgo: 'Just now',
-          place: 'Campus, Chattogram',
-          category: result.category,
-          caption: result.caption,
-          rating: result.rating,
-          up: 0,
-          down: 0,
-          isReview: result.isReview,
-          isRequest: result.isRequest,
-          targetItemName: result.targetItemName,
-          tags: result.tags,
-          mediaPaths: result.mediaPaths,
-        ),
-      );
+      _reviews.insert(0, newLocalReview);
     });
+
+    // 2. Persist permanently to Render backend & MongoDB Atlas Cloud Database
+    final savedApiReview = await ApiService.createReview(
+      vendorName: result.targetItemName ?? result.category,
+      category: result.category,
+      area: 'Campus, Chattogram',
+      stars: result.rating,
+      body: result.caption,
+      userName: authorName,
+      tags: result.tags,
+      isRequest: result.isRequest,
+    );
+
+    if (savedApiReview != null) {
+      debugPrint('FeedScreen: Post saved permanently to MongoDB Atlas with ID ${savedApiReview.id}');
+      _fetchReviewsFromBackend();
+    }
   }
 
   List<_Review> get _filteredReviews {
@@ -329,7 +389,20 @@ class _FeedScreenState extends State<FeedScreen> {
                   children: [
                     _buildWhatsTrendingSection(theme),
                     _buildCollapsibleFiltersBar(theme),
-                    if (reviewsToDisplay.isEmpty)
+                    if (_isFetchingServer && reviewsToDisplay.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(32),
+                        child: Center(
+                          child: Column(
+                            children: [
+                              CircularProgressIndicator(),
+                              SizedBox(height: 12),
+                              Text('Connecting to live Render server...', style: TextStyle(color: Colors.grey)),
+                            ],
+                          ),
+                        ),
+                      )
+                    else if (reviewsToDisplay.isEmpty)
                       _buildEmptyState(theme)
                     else
                       ...reviewsToDisplay.map((r) => _buildReviewCard(theme, r)),
@@ -354,7 +427,7 @@ class _FeedScreenState extends State<FeedScreen> {
     );
   }
 
-  /// 1. Top Header Row (Matching Screenshot)
+  /// 1. Top Header Row
   Widget _buildTopHeader(ThemeData theme) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
@@ -385,6 +458,32 @@ class _FeedScreenState extends State<FeedScreen> {
             ],
           ),
           const Spacer(),
+          GestureDetector(
+            onTap: () => showAIAssistantDialog(context),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.auto_awesome_rounded, color: AppColors.primary, size: 16),
+                  SizedBox(width: 4),
+                  Text(
+                    'Ask AI',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
           IconButton(
             icon: const Icon(Icons.search_rounded, size: 22),
             onPressed: () => Navigator.push(
@@ -417,7 +516,7 @@ class _FeedScreenState extends State<FeedScreen> {
     );
   }
 
-  /// 2. Top Feed Type Filter Pills Row (Matching Screenshot)
+  /// 2. Top Feed Type Filter Pills Row
   Widget _buildFeedTypeFilterRow(ThemeData theme) {
     return SizedBox(
       height: 38,
@@ -461,7 +560,7 @@ class _FeedScreenState extends State<FeedScreen> {
     );
   }
 
-  /// 3. 🔥 What's Trending Now Carousel Section (Matching Screenshot)
+  /// 3. 🔥 What's Trending Now Carousel Section
   Widget _buildWhatsTrendingSection(ThemeData theme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -656,7 +755,7 @@ class _FeedScreenState extends State<FeedScreen> {
     );
   }
 
-  /// 4. Collapsible Filters & Hashtags Box (Matching Screenshot)
+  /// 4. Collapsible Filters & Hashtags Box
   Widget _buildCollapsibleFiltersBar(ThemeData theme) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -736,7 +835,10 @@ class _FeedScreenState extends State<FeedScreen> {
                         fontWeight: FontWeight.bold,
                         color: selected ? Colors.white : null,
                       ),
-                      onSelected: (_) => setState(() => _category = cat),
+                      onSelected: (_) {
+                        setState(() => _category = cat);
+                        _fetchReviewsFromBackend();
+                      },
                     ),
                   );
                 },
@@ -1052,6 +1154,10 @@ class _FeedScreenState extends State<FeedScreen> {
                 IconButton(
                   icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
                   onPressed: () => _openComments(r),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.share_outlined, size: 20),
+                  onPressed: () => _openShare(r),
                 ),
                 // Ask AI Button Action Chip
                 GestureDetector(
