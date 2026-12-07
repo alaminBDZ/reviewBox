@@ -12,6 +12,7 @@ import '../profile/reviewer_profile_screen.dart';
 import '../review/create_post_screen.dart';
 import '../review/widgets/comment_sheet.dart';
 import '../review/widgets/share_sheet.dart';
+import 'place_detail_screen.dart';
 import 'search_screen.dart';
 
 enum _VoteState { none, up, down }
@@ -22,7 +23,7 @@ class _Review {
   String caption;
   double rating;
   final bool isReview;
-  final bool isRequest; // true = Friend Review Request
+  final bool isRequest;
   final String? targetItemName;
   final List<String> tags;
   final List<String> mediaPaths;
@@ -67,6 +68,13 @@ class FeedScreen extends StatefulWidget {
 }
 
 class _FeedScreenState extends State<FeedScreen> {
+  static const _feedTypes = [
+    '🏠 For You ✨',
+    '⭐ Reviews',
+    '💬 Posts',
+    '🤝 Requests 🤝'
+  ];
+
   static const _categories = [
     'All',
     'Mess',
@@ -93,11 +101,12 @@ class _FeedScreenState extends State<FeedScreen> {
   bool _isAdmin = false;
   String _selectedTag = '#All';
   String _category = 'All';
+  String _activeFeedType = '🏠 For You ✨';
 
   // Collapsible Filters State
-  bool _isFiltersExpanded = false;
+  bool _isFiltersExpanded = true;
 
-  // Clean dynamic reviews list (populated by real user posts)
+  // Dynamic reviews list
   final List<_Review> _reviews = [];
 
   final ScrollController _scrollController = ScrollController();
@@ -291,6 +300,9 @@ class _FeedScreenState extends State<FeedScreen> {
             (t) => t.toLowerCase() == _selectedTag.toLowerCase());
         if (!matches) return false;
       }
+      if (_activeFeedType == '⭐ Reviews') return r.isReview && !r.isRequest;
+      if (_activeFeedType == '💬 Posts') return !r.isReview && !r.isRequest;
+      if (_activeFeedType == '🤝 Requests 🤝') return r.isRequest;
       return true;
     }).toList();
   }
@@ -308,30 +320,32 @@ class _FeedScreenState extends State<FeedScreen> {
           child: Column(
             children: [
               _buildTopHeader(theme),
-              _buildCollapsibleFiltersBar(theme),
+              _buildFeedTypeFilterRow(theme),
+              const SizedBox(height: 6),
               Expanded(
-                child: reviewsToDisplay.isEmpty
-                    ? _buildEmptyState(theme)
-                    : ListView.builder(
-                        controller: _scrollController,
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
-                        itemCount: reviewsToDisplay.length + (_isLoadingMore ? 1 : 0),
-                        itemBuilder: (context, index) {
-                          if (index == reviewsToDisplay.length) {
-                            return const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 16),
-                              child: Center(
-                                child: SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
-                                ),
-                              ),
-                            );
-                          }
-                          return _buildReviewCard(theme, reviewsToDisplay[index]);
-                        },
+                child: ListView(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.only(bottom: 90),
+                  children: [
+                    _buildWhatsTrendingSection(theme),
+                    _buildCollapsibleFiltersBar(theme),
+                    if (reviewsToDisplay.isEmpty)
+                      _buildEmptyState(theme)
+                    else
+                      ...reviewsToDisplay.map((r) => _buildReviewCard(theme, r)),
+                    if (_isLoadingMore)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Center(
+                          child: SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
                       ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -340,122 +354,373 @@ class _FeedScreenState extends State<FeedScreen> {
     );
   }
 
+  /// 1. Top Header Row (Matching Screenshot)
   Widget _buildTopHeader(ThemeData theme) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
       child: Row(
         children: [
           const AppLogo(size: AppLogoSize.small),
           const SizedBox(width: 8),
-          const Text(
-            'Home Feed',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.5,
-            ),
+          const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'ReviewBox',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.5,
+                  color: AppColors.primary,
+                ),
+              ),
+              Text(
+                'Share • Review • Discover',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey,
+                ),
+              ),
+            ],
           ),
           const Spacer(),
-          // Ask AI Header Chip Button
-          GestureDetector(
-            onTap: () => showAIAssistantDialog(context),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.auto_awesome_rounded, color: AppColors.primary, size: 16),
-                  SizedBox(width: 4),
-                  Text(
-                    'Ask AI',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
           IconButton(
-            icon: const Icon(Icons.search_rounded),
+            icon: const Icon(Icons.search_rounded, size: 22),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const SearchScreen()),
             ),
+          ),
+          Stack(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.notifications_none_rounded, size: 22),
+                onPressed: () {},
+              ),
+              Positioned(
+                top: 10,
+                right: 12,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    color: Colors.red,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  /// Collapsible Categories & Hashtags Filter Bar
-  Widget _buildCollapsibleFiltersBar(ThemeData theme) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.dividerColor),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Collapsed Bar Header with Expand Toggle Button
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              children: [
-                const Icon(Icons.tune_rounded, size: 18, color: AppColors.primary),
-                const SizedBox(width: 6),
-                Text(
-                  'Filters: $_category ${_selectedTag != '#All' ? '• $_selectedTag' : ''}',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+  /// 2. Top Feed Type Filter Pills Row (Matching Screenshot)
+  Widget _buildFeedTypeFilterRow(ThemeData theme) {
+    return SizedBox(
+      height: 38,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: _feedTypes.length,
+        itemBuilder: (context, index) {
+          final type = _feedTypes[index];
+          final selected = _activeFeedType == type;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: GestureDetector(
+              onTap: () => setState(() => _activeFeedType = type),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? AppColors.primary
+                      : theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: selected ? AppColors.primary : theme.dividerColor,
+                  ),
                 ),
-                const Spacer(),
-                GestureDetector(
-                  onTap: () =>
-                      setState(() => _isFiltersExpanded = !_isFiltersExpanded),
+                child: Text(
+                  type,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: selected
+                        ? Colors.white
+                        : theme.textTheme.bodyMedium?.color,
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// 3. 🔥 What's Trending Now Carousel Section (Matching Screenshot)
+  Widget _buildWhatsTrendingSection(ThemeData theme) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Row(
+            children: [
+              const Text(
+                '🔥 What\'s Trending Now',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.3,
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.pink.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.pink.withValues(alpha: 0.3)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.bolt_rounded, color: Colors.pink, size: 14),
+                    SizedBox(width: 2),
+                    Text(
+                      'LIVE CAMPUS',
+                      style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.pink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 120,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            children: [
+              _buildTrendingCard(
+                theme: theme,
+                badge: '#1 Trending in Messes 🔥',
+                rating: '4.8',
+                title: 'Shams Mess',
+                subtitle: '📈 340+ Student Taps',
+                gradientColors: [const Color(0xFF1E293B), const Color(0xFF0F172A)],
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const PlaceDetailScreen(
+                      name: 'Shams Mess',
+                      area: 'Zakir Hossain Road',
+                      category: 'Mess',
+                      rating: 4.8,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              _buildTrendingCard(
+                theme: theme,
+                badge: '#2 Hot Food Spot ⚡',
+                rating: '4.6',
+                title: 'Kacchi Bhai GEC',
+                subtitle: '📈 410+ Reviews',
+                gradientColors: [const Color(0xFF431407), const Color(0xFF1E1B4B)],
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const PlaceDetailScreen(
+                      name: 'Kacchi Bhai GEC',
+                      area: 'GEC Circle',
+                      category: 'Restaurant',
+                      rating: 4.6,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTrendingCard({
+    required ThemeData theme,
+    required String badge,
+    required String rating,
+    required String title,
+    required String subtitle,
+    required List<Color> gradientColors,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 220,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: gradientColors,
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.15),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    badge,
+                    style: const TextStyle(
+                      color: Colors.amber,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.black45,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   child: Row(
                     children: [
+                      const Icon(Icons.star_rounded, color: Colors.amber, size: 12),
+                      const SizedBox(width: 2),
                       Text(
-                        _isFiltersExpanded ? 'Collapse' : 'Expand',
+                        rating,
                         style: const TextStyle(
-                          fontSize: 11,
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
                         ),
-                      ),
-                      Icon(
-                        _isFiltersExpanded
-                            ? Icons.keyboard_arrow_up_rounded
-                            : Icons.keyboard_arrow_down_rounded,
-                        color: AppColors.primary,
-                        size: 20,
                       ),
                     ],
                   ),
                 ),
               ],
             ),
+            Text(
+              title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 15,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            Row(
+              children: [
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 10,
+                  ),
+                ),
+                const Spacer(),
+                const CircleAvatar(
+                  radius: 10,
+                  backgroundColor: Colors.white24,
+                  child: Icon(Icons.arrow_forward_rounded, size: 12, color: Colors.white),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 4. Collapsible Filters & Hashtags Box (Matching Screenshot)
+  Widget _buildCollapsibleFiltersBar(ThemeData theme) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.18)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.filter_list_rounded, color: Colors.white, size: 14),
+                    SizedBox(width: 4),
+                    Text(
+                      'Filters',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Icon(Icons.tag_rounded, color: AppColors.primary, size: 16),
+              const SizedBox(width: 2),
+              const Text(
+                'Hashtags',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+              ),
+              const Spacer(),
+              GestureDetector(
+                onTap: () =>
+                    setState(() => _isFiltersExpanded = !_isFiltersExpanded),
+                child: Icon(
+                  _isFiltersExpanded
+                      ? Icons.keyboard_arrow_up_rounded
+                      : Icons.keyboard_arrow_down_rounded,
+                  color: AppColors.primary,
+                  size: 22,
+                ),
+              ),
+            ],
           ),
 
-          // Expanded Filters Section (Categories & Hashtags)
           if (_isFiltersExpanded) ...[
-            const Divider(height: 1),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             // Category Chips Row
             SizedBox(
-              height: 36,
+              height: 32,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
                 itemCount: _categories.length,
                 itemBuilder: (context, i) {
                   final cat = _categories[i];
@@ -463,7 +728,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   return Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
-                      label: Text(cat, style: const TextStyle(fontSize: 11)),
+                      label: Text(cat, style: const TextStyle(fontSize: 10)),
                       selected: selected,
                       showCheckmark: false,
                       selectedColor: AppColors.primary,
@@ -478,12 +743,11 @@ class _FeedScreenState extends State<FeedScreen> {
               ),
             ),
             const SizedBox(height: 6),
-            // Popular Hashtag Chips Row
+            // Popular Hashtags Row
             SizedBox(
-              height: 34,
+              height: 30,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
                 itemCount: _popularTags.length,
                 itemBuilder: (context, i) {
                   final tag = _popularTags[i];
@@ -508,7 +772,6 @@ class _FeedScreenState extends State<FeedScreen> {
                 },
               ),
             ),
-            const SizedBox(height: 10),
           ],
         ],
       ),
@@ -567,10 +830,10 @@ class _FeedScreenState extends State<FeedScreen> {
             r.name.trim().toLowerCase() == _currentUserName.trim().toLowerCase());
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: theme.dividerColor),
         boxShadow: [
           BoxShadow(
@@ -583,7 +846,30 @@ class _FeedScreenState extends State<FeedScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Row
+          // Recommendation Header Badge
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.1),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.auto_awesome_rounded, color: AppColors.primary, size: 14),
+                SizedBox(width: 6),
+                Text(
+                  'Top Rated Choice by Campus Peers 👑',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // User Row
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
             child: Row(
@@ -625,16 +911,16 @@ class _FeedScreenState extends State<FeedScreen> {
                 ),
                 Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
                     color: AppColors.forCategory(r.category)
                         .withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(
-                    r.category,
+                    '🍽️ ${r.category}',
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 11,
                       fontWeight: FontWeight.bold,
                       color: AppColors.forCategory(r.category),
                     ),
@@ -672,38 +958,43 @@ class _FeedScreenState extends State<FeedScreen> {
             ),
           ),
 
-          // Rating Bar (If Review)
-          if (r.isReview && r.rating > 0)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-              child: Row(
-                children: [
-                  ...List.generate(5, (index) {
-                    return Icon(
-                      index < r.rating.floor()
-                          ? Icons.star_rounded
-                          : Icons.star_border_rounded,
-                      color: AppColors.star,
-                      size: 16,
-                    );
-                  }),
-                  const SizedBox(width: 6),
-                  Text('${r.rating}',
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 12)),
-                ],
-              ),
-            ),
-
           // Caption Text
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
             child: Text(r.caption,
                 style: const TextStyle(fontSize: 13, height: 1.4)),
           ),
 
+          // Tags Row
+          if (r.tags.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Wrap(
+                spacing: 6,
+                children: r.tags.map((t) {
+                  return Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      t,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+
           // Media Attachments
-          if (r.mediaPaths.isNotEmpty)
+          if (r.mediaPaths.isNotEmpty) ...[
+            const SizedBox(height: 10),
             SizedBox(
               height: 180,
               child: ListView.builder(
@@ -728,30 +1019,68 @@ class _FeedScreenState extends State<FeedScreen> {
                 },
               ),
             ),
+          ],
 
           const Divider(height: 16),
 
-          // Actions Row (Reaction, Comment, Share)
+          // Bottom Bar (Rating + Action Buttons + Ask AI)
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
             child: Row(
               children: [
+                if (r.isReview && r.rating > 0) ...[
+                  ...List.generate(5, (index) {
+                    return Icon(
+                      index < r.rating.floor()
+                          ? Icons.star_rounded
+                          : Icons.star_border_rounded,
+                      color: AppColors.star,
+                      size: 16,
+                    );
+                  }),
+                  const SizedBox(width: 4),
+                  Text('${r.rating}',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 13)),
+                ],
+                const Spacer(),
                 FbReactionButton(
                   currentReaction: r.fbReaction,
                   reactionCount: r.up,
                   onReactionSelected: (type) => _onReactionSelected(r, type),
                 ),
-                const Spacer(),
-                TextButton.icon(
-                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-                  label: Text('${r.comments.length}',
-                      style: const TextStyle(fontSize: 12)),
+                IconButton(
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
                   onPressed: () => _openComments(r),
                 ),
-                TextButton.icon(
-                  icon: const Icon(Icons.share_outlined, size: 18),
-                  label: const Text('Share', style: TextStyle(fontSize: 12)),
-                  onPressed: () => _openShare(r),
+                // Ask AI Button Action Chip
+                GestureDetector(
+                  onTap: () => showAIAssistantDialog(context),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.add_rounded, color: Colors.white, size: 14),
+                        SizedBox(width: 2),
+                        Icon(Icons.auto_awesome_rounded,
+                            color: Colors.white, size: 14),
+                        SizedBox(width: 4),
+                        Text(
+                          'Ask AI',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
