@@ -31,39 +31,79 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   final _controller = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
   String _category = 'All';
   int _currentPage = 1;
   static const int _pageSize = 6;
+  bool _showAutocompleteDropdown = false;
 
   static const _categories = ['All', 'Messes', 'Food', 'Accommodation', 'Gadgets'];
 
   static const _popularSuggestions = [
     'Shams Mess',
-    'Kacchi Bhai',
+    'Kacchi Bhai GEC',
     'CU Food Court',
-    'Laptop Studio',
+    'Laptop Studio CU',
     'Green Life Mess',
     'Prabartak Girls Mess',
+    'Al-Madina Mess',
+    'Zakir Hossain Road',
     '#FastWifi',
     '#BudgetFriendly',
     '#CleanFood',
     '#StudentDiscount',
   ];
 
-  final List<String> _recentSearches = ['Shams Mess', 'Kacchi Bhai', '#FastWifi'];
+  final List<String> _recentSearches = ['Shams Mess', 'Kacchi Bhai GEC', '#FastWifi'];
 
   static const _allResults = [
     _SearchResult('Laptop Studio CU', 'Gadget Store', 'Gadgets', 4.5, 85, 0.6, ['#GoodService', '#StudentDiscount']),
     _SearchResult('Tech Point', 'Gadget Store', 'Gadgets', 4.2, 60, 1.1, ['#StudentDiscount']),
     _SearchResult('CU Computer Zone', 'Gadget Store', 'Gadgets', 4.0, 44, 1.4, ['#GoodService']),
     _SearchResult('Gadget Hub', 'Gadget Store', 'Gadgets', 4.3, 37, 1.8, ['#StudentDiscount']),
-    _SearchResult('Shams Mess', 'Zakir Hossain Road', 'Messes', 4.3, 120, 0.8, ['#BudgetFriendly', '#CleanFood']),
+    _SearchResult('Shams Mess', 'Zakir Hossain Road', 'Messes', 4.8, 340, 0.8, ['#BudgetFriendly', '#CleanFood']),
     _SearchResult('Al-Madina Mess', 'University Area', 'Messes', 4.1, 86, 1.1, ['#BudgetFriendly']),
     _SearchResult('Green Life Mess', '2 No. Gate', 'Messes', 4.5, 92, 0.9, ['#FastWifi', '#NearCampus']),
     _SearchResult('Prabartak Girls Mess', 'Prabartak', 'Messes', 4.6, 78, 2.1, ['#GirlsMess', '#ACRoom']),
-    _SearchResult('Kacchi Bhai', 'GEC Circle', 'Food', 4.6, 214, 2.3, ['#CleanFood', '#StudentDiscount']),
+    _SearchResult('Kacchi Bhai GEC', 'GEC Circle', 'Food', 4.6, 410, 2.3, ['#CleanFood', '#StudentDiscount']),
     _SearchResult('CU Food Court', 'University Area', 'Food', 4.1, 98, 0.9, ['#CleanFood', '#NearCampus']),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _searchFocusNode.addListener(() {
+      setState(() {
+        _showAutocompleteDropdown = _searchFocusNode.hasFocus;
+      });
+    });
+  }
+
+  /// High-speed Algorithmic Autocomplete Engine
+  List<String> get _autocompleteSuggestions {
+    final query = _controller.text.trim().toLowerCase();
+    if (query.isEmpty) {
+      return [..._recentSearches, ..._popularSuggestions.where((s) => !_recentSearches.contains(s))];
+    }
+
+    final Set<String> matches = {};
+
+    // 1. Match Exact/Prefix Titles & Tags
+    for (final s in _popularSuggestions) {
+      if (s.toLowerCase().contains(query)) matches.add(s);
+    }
+
+    // 2. Match Place Names & Categories
+    for (final r in _allResults) {
+      if (r.name.toLowerCase().contains(query)) matches.add(r.name);
+      if (r.area.toLowerCase().contains(query)) matches.add(r.area);
+      for (final tag in r.tags) {
+        if (tag.toLowerCase().contains(query)) matches.add(tag);
+      }
+    }
+
+    return matches.toList();
+  }
 
   List<_SearchResult> get _filtered {
     final query = _controller.text.trim().toLowerCase();
@@ -77,17 +117,13 @@ class _SearchScreenState extends State<SearchScreen> {
     }).toList();
   }
 
-  List<String> get _suggestions {
-    final query = _controller.text.trim().toLowerCase();
-    if (query.isEmpty) return _popularSuggestions;
-    return _popularSuggestions.where((s) => s.toLowerCase().contains(query)).toList();
-  }
-
   void _onSelectSuggestion(String text) {
     setState(() {
       _controller.text = text;
       _controller.selection = TextSelection.fromPosition(TextPosition(offset: text.length));
       _currentPage = 1;
+      _showAutocompleteDropdown = false;
+      _searchFocusNode.unfocus();
       if (!_recentSearches.contains(text)) {
         _recentSearches.insert(0, text);
       }
@@ -101,6 +137,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   void dispose() {
     _controller.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -108,7 +145,7 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final results = _filtered;
-    final suggestions = _suggestions;
+    final autocompleteList = _autocompleteSuggestions;
     final totalPages = (results.length / _pageSize).ceil();
     final safePage = _currentPage > totalPages ? (totalPages == 0 ? 1 : totalPages) : _currentPage;
     final pageItems = results.isEmpty
@@ -127,8 +164,12 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
           child: TextField(
             controller: _controller,
-            autofocus: true,
-            onChanged: (_) => setState(() => _currentPage = 1),
+            focusNode: _searchFocusNode,
+            autofocus: false,
+            onChanged: (_) => setState(() {
+              _currentPage = 1;
+              _showAutocompleteDropdown = true;
+            }),
             decoration: InputDecoration(
               hintText: 'Search mess, food, gadgets, #tags...',
               prefixIcon: const Icon(Icons.search_rounded, size: 20),
@@ -150,139 +191,187 @@ class _SearchScreenState extends State<SearchScreen> {
           IconButton(icon: const Icon(Icons.tune_rounded), onPressed: _openFilters),
         ],
       ),
-      body: Column(
+      body: Stack(
         children: [
-          // Category Chips Row
-          SizedBox(
-            height: 46,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              scrollDirection: Axis.horizontal,
-              itemCount: _categories.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (_, i) {
-                final c = _categories[i];
-                final selected = c == _category;
-                return ChoiceChip(
-                  label: Text(c),
-                  selected: selected,
-                  showCheckmark: false,
-                  selectedColor: AppColors.primary,
-                  labelStyle: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: selected ? Colors.white : null,
-                  ),
-                  onSelected: (_) => setState(() {
-                    _category = c;
-                    _currentPage = 1;
-                  }),
-                );
-              },
-            ),
-          ),
-
-          // Search Suggestions & Tags Chips Bar
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.05),
-              border: Border(bottom: BorderSide(color: theme.dividerColor)),
-            ),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  const Icon(Icons.auto_awesome_rounded, size: 14, color: AppColors.primary),
-                  const SizedBox(width: 6),
-                  const Text('Suggestions: ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary)),
-                  ...suggestions.take(6).map((s) {
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: ActionChip(
-                        label: Text(s),
-                        backgroundColor: theme.colorScheme.surface,
-                        labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        onPressed: () => _onSelectSuggestion(s),
+          Column(
+            children: [
+              // Category Chips Row
+              SizedBox(
+                height: 46,
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _categories.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) {
+                    final c = _categories[i];
+                    final selected = c == _category;
+                    return ChoiceChip(
+                      label: Text(c),
+                      selected: selected,
+                      showCheckmark: false,
+                      selectedColor: AppColors.primary,
+                      labelStyle: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: selected ? Colors.white : null,
                       ),
+                      onSelected: (_) => setState(() {
+                        _category = c;
+                        _currentPage = 1;
+                      }),
                     );
-                  }),
-                ],
+                  },
+                ),
               ),
-            ),
-          ),
 
-          const Divider(height: 1),
-
-          Expanded(
-            child: pageItems.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.search_off_rounded, size: 48, color: Colors.grey),
-                        const SizedBox(height: 12),
-                        Text('No results matching "${_controller.text}"',
-                            style: TextStyle(color: theme.textTheme.bodyMedium?.color)),
-                        const SizedBox(height: 16),
-                        const Text('Try popular searches:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: _popularSuggestions.take(5).map((s) {
-                            return ActionChip(
-                              label: Text(s),
-                              onPressed: () => _onSelectSuggestion(s),
-                            );
-                          }).toList(),
-                        ),
-                      ],
-                    ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: pageItems.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (_, i) => _buildResultTile(theme, pageItems[i]),
-                  ),
-          ),
-          if (totalPages > 1) ...[
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Showing ${((safePage - 1) * _pageSize) + 1}-${((safePage - 1) * _pageSize) + pageItems.length} of ${results.length}',
-                    style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
-                  ),
-                  Row(
+              // Search Suggestions & Tags Chips Bar
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.05),
+                  border: Border(bottom: BorderSide(color: theme.dividerColor)),
+                ),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
                     children: [
-                      IconButton(
-                        icon: const Icon(Icons.chevron_left_rounded),
-                        onPressed: safePage > 1
-                            ? () => setState(() => _currentPage = safePage - 1)
-                            : null,
+                      const Icon(Icons.auto_awesome_rounded, size: 14, color: AppColors.primary),
+                      const SizedBox(width: 6),
+                      const Text('Autocompletes: ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary)),
+                      ..._popularSuggestions.take(6).map((s) {
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ActionChip(
+                            label: Text(s),
+                            backgroundColor: theme.colorScheme.surface,
+                            labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            onPressed: () => _onSelectSuggestion(s),
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+              ),
+
+              const Divider(height: 1),
+
+              // Results List
+              Expanded(
+                child: pageItems.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.search_off_rounded, size: 48, color: Colors.grey),
+                            const SizedBox(height: 12),
+                            Text('No results matching "${_controller.text}"',
+                                style: TextStyle(color: theme.textTheme.bodyMedium?.color)),
+                            const SizedBox(height: 16),
+                            const Text('Try popular searches:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: _popularSuggestions.take(5).map((s) {
+                                return ActionChip(
+                                  label: Text(s),
+                                  onPressed: () => _onSelectSuggestion(s),
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: pageItems.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 12),
+                        itemBuilder: (_, i) => _buildResultTile(theme, pageItems[i]),
                       ),
+              ),
+              if (totalPages > 1) ...[
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
                       Text(
-                        'Page $safePage of $totalPages',
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                        'Showing ${((safePage - 1) * _pageSize) + 1}-${((safePage - 1) * _pageSize) + pageItems.length} of ${results.length}',
+                        style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.chevron_right_rounded),
-                        onPressed: safePage < totalPages
-                            ? () => setState(() => _currentPage = safePage + 1)
-                            : null,
+                      Row(
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.chevron_left_rounded),
+                            onPressed: safePage > 1
+                                ? () => setState(() => _currentPage = safePage - 1)
+                                : null,
+                          ),
+                          Text(
+                            'Page $safePage of $totalPages',
+                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.chevron_right_rounded),
+                            onPressed: safePage < totalPages
+                                ? () => setState(() => _currentPage = safePage + 1)
+                                : null,
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
+                ),
+              ],
+            ],
+          ),
+
+          // Real-time Autocomplete Suggestions Dropdown Overlay
+          if (_showAutocompleteDropdown && autocompleteList.isNotEmpty)
+            Positioned(
+              top: 0,
+              left: 16,
+              right: 16,
+              child: Material(
+                elevation: 8,
+                borderRadius: BorderRadius.circular(16),
+                color: theme.colorScheme.surface,
+                child: Container(
+                  constraints: const BoxConstraints(maxHeight: 240),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                  ),
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    itemCount: autocompleteList.length.clamp(0, 6),
+                    itemBuilder: (context, index) {
+                      final item = autocompleteList[index];
+                      final isRecent = _recentSearches.contains(item);
+                      return ListTile(
+                        dense: true,
+                        leading: Icon(
+                          isRecent ? Icons.history_rounded : Icons.search_rounded,
+                          size: 18,
+                          color: AppColors.primary,
+                        ),
+                        title: Text(
+                          item,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                        trailing: const Icon(Icons.north_west_rounded, size: 14, color: Colors.grey),
+                        onTap: () => _onSelectSuggestion(item),
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
-          ],
         ],
       ),
     );
