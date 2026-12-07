@@ -126,10 +126,7 @@ async function connectDB() {
   }
 
   try {
-    await mongoose.connect(mongoURI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
+    await mongoose.connect(mongoURI);
     console.log('✅ Connected to MongoDB Atlas Cloud Database successfully!');
     await seedInitialData();
     return true;
