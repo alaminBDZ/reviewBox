@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/network/api_service.dart';
 import '../../core/services/directions_service.dart';
 import '../../core/services/report_export_service.dart';
 import '../../core/services/saved_places_service.dart';
+import '../../core/services/session_service.dart';
 import '../../shared/widgets/tailwind_rating_meter.dart';
+import '../review/widgets/comment_sheet.dart';
 import '../review/widgets/share_sheet.dart';
 import 'write_review_screen.dart';
 
@@ -31,28 +34,100 @@ class PlaceDetailScreen extends StatefulWidget {
 }
 
 class _ReviewItem {
+  final String id;
   final String name, letter, timeAgo, text;
-  final int stars, helpful;
-  const _ReviewItem(this.name, this.letter, this.timeAgo, this.text, this.stars, this.helpful);
+  final int stars;
+  int helpful;
+  bool isHelpful;
+  final List<Comment> comments;
+
+  _ReviewItem({
+    required this.id,
+    required this.name,
+    required this.letter,
+    required this.timeAgo,
+    required this.text,
+    required this.stars,
+    required this.helpful,
+    this.isHelpful = false,
+    List<Comment>? comments,
+  }) : comments = comments ?? [];
 }
 
 class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTickerProviderStateMixin {
   late final TabController _tabController = TabController(length: 3, vsync: this);
   bool _saved = false;
+  String _currentUserName = 'You';
 
-  static const _reviews = [
-    _ReviewItem('Md. Alamin Molla', 'A', '2 hours ago',
-        'SubhanAllah! Clean environment, friendly mess owner, and delicious daily halal meals for CU students.', 5, 18),
-    _ReviewItem('Tariq Hasan', 'T', '1 week ago',
-        'Great location near CU campus with high-speed internet and generator backup for study.', 4, 12),
-    _ReviewItem('Omar Farooq', 'O', '1 month ago',
-        'Affordable monthly meal charge and cooperative room partners. Highly recommended!', 5, 8),
+  late final List<_ReviewItem> _reviews = [
+    _ReviewItem(
+      id: 'rev_pd_1',
+      name: 'Md. Alamin Molla',
+      letter: 'A',
+      timeAgo: '2 hours ago',
+      text:
+          'SubhanAllah! Clean environment, friendly mess owner, and delicious daily halal meals for CU students.',
+      stars: 5,
+      helpful: 18,
+      comments: [
+        Comment(
+          id: 'c_pd_1',
+          name: 'Tariq Hasan',
+          text: 'Brother Alamin, does this place have 24/7 IPS generator backup?',
+          time: '1 hour ago',
+          likeCount: 4,
+          replies: [
+            CommentReply(
+              name: 'Md. Alamin Molla',
+              text: 'Yes Tariq! Instant generator backup during power cuts.',
+              time: '45 mins ago',
+            ),
+          ],
+        ),
+      ],
+    ),
+    _ReviewItem(
+      id: 'rev_pd_2',
+      name: 'Tariq Hasan',
+      letter: 'T',
+      timeAgo: '1 week ago',
+      text:
+          'Great location near CU campus with high-speed internet and generator backup for study.',
+      stars: 4,
+      helpful: 12,
+      comments: [
+        Comment(
+          id: 'c_pd_2',
+          name: 'Omar Farooq',
+          text: 'Is there any student ID discount available?',
+          time: '2 days ago',
+          likeCount: 2,
+        ),
+      ],
+    ),
+    _ReviewItem(
+      id: 'rev_pd_3',
+      name: 'Omar Farooq',
+      letter: 'O',
+      timeAgo: '1 month ago',
+      text:
+          'Affordable monthly meal charge and cooperative room partners. Highly recommended!',
+      stars: 5,
+      helpful: 8,
+      comments: [],
+    ),
   ];
 
   @override
   void initState() {
     super.initState();
     _checkSavedStatus();
+    _loadUserPermissions();
+  }
+
+  Future<void> _loadUserPermissions() async {
+    final name = await SessionService.getCurrentUserName();
+    if (mounted) setState(() => _currentUserName = name);
   }
 
   Future<void> _checkSavedStatus() async {
@@ -386,13 +461,72 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Icon(Icons.thumb_up_alt_outlined, size: 15, color: theme.textTheme.bodyMedium?.color),
-                    const SizedBox(width: 4),
-                    Text('Helpful (${r.helpful})', style: theme.textTheme.bodyMedium),
-                    const SizedBox(width: 16),
-                    Icon(Icons.reply_rounded, size: 15, color: theme.textTheme.bodyMedium?.color),
-                    const SizedBox(width: 4),
-                    Text('Reply', style: theme.textTheme.bodyMedium),
+                    GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          if (r.isHelpful) {
+                            if (r.helpful > 0) r.helpful--;
+                            r.isHelpful = false;
+                          } else {
+                            r.helpful++;
+                            r.isHelpful = true;
+                          }
+                        });
+                        ApiService.reactToReview(
+                          reviewId: r.id,
+                          reactionType: r.isHelpful ? 'like' : 'none',
+                          userName: _currentUserName,
+                        );
+                      },
+                      child: Row(
+                        children: [
+                          Icon(
+                            r.isHelpful ? Icons.thumb_up_alt_rounded : Icons.thumb_up_alt_outlined,
+                            size: 16,
+                            color: r.isHelpful ? AppColors.primary : theme.textTheme.bodyMedium?.color,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            'Helpful (${r.helpful})',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: r.isHelpful ? AppColors.primary : theme.textTheme.bodyMedium?.color,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 20),
+                    GestureDetector(
+                      onTap: () async {
+                        await showCommentSheet(
+                          context,
+                          reviewTitle: r.name,
+                          initialComments: r.comments,
+                          reviewId: r.id,
+                        );
+                        if (mounted) setState(() {});
+                      },
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.reply_rounded,
+                            size: 16,
+                            color: theme.textTheme.bodyMedium?.color,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            'Reply (${r.comments.length})',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: theme.textTheme.bodyMedium?.color,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
                 if (i != _reviews.length - 1) const Divider(height: 28),

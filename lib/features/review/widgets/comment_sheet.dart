@@ -11,12 +11,16 @@ class CommentReply {
   final String name;
   String text;
   final String time;
+  int likeCount;
+  bool isLiked;
 
   CommentReply({
     String? id,
     required this.name,
     required this.text,
     required this.time,
+    this.likeCount = 0,
+    this.isLiked = false,
   }) : id = id ?? 'r_${DateTime.now().millisecondsSinceEpoch}';
 }
 
@@ -679,6 +683,60 @@ class _CommentTileState extends State<_CommentTile> {
                             ),
                             const SizedBox(height: 2),
                             Text(r.text, style: const TextStyle(fontSize: 13)),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                GestureDetector(
+                                  onTap: () {
+                                    setState(() {
+                                      if (r.isLiked) {
+                                        r.isLiked = false;
+                                        if (r.likeCount > 0) r.likeCount--;
+                                      } else {
+                                        r.isLiked = true;
+                                        r.likeCount++;
+                                      }
+                                    });
+                                  },
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        r.isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                        size: 13,
+                                        color: r.isLiked ? AppColors.error : Colors.grey,
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        r.likeCount > 0 ? '${r.likeCount}' : 'Like',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: r.isLiked ? AppColors.error : Colors.grey,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                GestureDetector(
+                                  onTap: widget.onReply,
+                                  child: const Row(
+                                    children: [
+                                      Icon(Icons.reply_rounded, size: 13, color: Colors.grey),
+                                      SizedBox(width: 3),
+                                      Text(
+                                        'Reply',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.grey,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           ],
                         ),
                       ),
