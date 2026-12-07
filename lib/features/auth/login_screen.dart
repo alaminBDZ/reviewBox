@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -188,6 +189,46 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       final userCred = await FirebaseAuth.instance.signInWithCredential(credential);
+      final user = userCred.user;
+
+      if (user != null) {
+        final userDocRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
+        final docSnap = await userDocRef.get();
+
+        if (!docSnap.exists) {
+          // Automatic Unique Username Generation from Google email/name
+          final rawPrefix = (user.email != null && user.email!.contains('@'))
+              ? user.email!.split('@').first.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_]'), '')
+              : 'user';
+
+          final randomSuffix = (DateTime.now().millisecondsSinceEpoch % 1000).toString().padLeft(3, '0');
+          final uniqueUsername = '${rawPrefix}_$randomSuffix';
+          final displayName = (user.displayName != null && user.displayName!.isNotEmpty)
+              ? user.displayName!
+              : 'Campus Reviewer';
+
+          final userData = {
+            'uid': user.uid,
+            'name': displayName,
+            'username': uniqueUsername,
+            'email': user.email ?? '',
+            'bio': 'Student, University of Chittagong 🎓',
+            'reviewsCount': 0,
+            'helpfulVotes': 0,
+            'savedCount': 0,
+            'createdAt': FieldValue.serverTimestamp(),
+          };
+
+          await userDocRef.set(userData);
+          await SessionService.cacheUserProfile(userData);
+        } else {
+          final data = docSnap.data();
+          if (data != null) {
+            await SessionService.cacheUserProfile(data);
+          }
+        }
+      }
+
       await SessionService.saveSession(
         email: userCred.user?.email ?? 'google_user@reviewbox.com',
         isGuest: false,

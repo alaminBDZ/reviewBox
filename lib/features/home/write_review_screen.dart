@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../shared/widgets/custom_button.dart';
@@ -33,19 +34,68 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
   }
 
   Future<void> _pickPhoto() async {
-    setState(() => _picking = true);
-    final String? imagePath = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(builder: (_) => const GoogleCameraScreen()),
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Add Photo Attachments',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            const SizedBox(height: 16),
+            ListTile(
+              leading: const Icon(Icons.folder_open_rounded, color: AppColors.primary),
+              title: const Text('Choose Photo File from Storage'),
+              subtitle: const Text('Pick photos or files from gallery/file picker'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                setState(() => _picking = true);
+                try {
+                  final ImagePicker picker = ImagePicker();
+                  final List<XFile> images = await picker.pickMultiImage();
+                  if (images.isNotEmpty) {
+                    setState(() {
+                      for (final img in images) {
+                        _mediaPaths.add(img.path);
+                      }
+                    });
+                  }
+                } catch (e) {
+                  debugPrint('File picker error: $e');
+                } finally {
+                  if (mounted) setState(() => _picking = false);
+                }
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_rounded, color: AppColors.primary),
+              title: const Text('Open Camera'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                setState(() => _picking = true);
+                final String? imagePath = await Navigator.push<String>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const GoogleCameraScreen()),
+                );
+                if (!mounted) return;
+                if (imagePath != null && imagePath.isNotEmpty) {
+                  setState(() => _mediaPaths.add(imagePath));
+                }
+                if (mounted) setState(() => _picking = false);
+              },
+            ),
+          ],
+        ),
+      ),
     );
-
-    if (!mounted) return;
-    if (imagePath != null && imagePath.isNotEmpty) {
-      setState(() {
-        _mediaPaths.add(imagePath);
-      });
-    }
-    if (mounted) setState(() => _picking = false);
   }
 
   Future<void> _submit() async {

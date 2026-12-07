@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/services/cloud_storage_service.dart';
@@ -119,19 +120,32 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_rounded, color: AppColors.primary),
-              title: const Text('Attach Photo File'),
+              leading: const Icon(Icons.folder_open_rounded, color: AppColors.primary),
+              title: const Text('Choose Photo File from Storage'),
+              subtitle: const Text('Pick photos or documents from file picker'),
               onTap: () async {
                 Navigator.pop(ctx);
                 setState(() => _picking = true);
-                const sampleImage = 'https://img.youtube.com/vi/CLSbSlIcr88/hqdefault.jpg';
-                setState(() {
-                  _mediaPaths.add(sampleImage);
-                  _picking = false;
-                });
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Photo attached successfully!')),
-                );
+                try {
+                  final ImagePicker picker = ImagePicker();
+                  final List<XFile> images = await picker.pickMultiImage();
+                  if (images.isNotEmpty) {
+                    setState(() {
+                      for (final img in images) {
+                        _mediaPaths.add(img.path);
+                      }
+                    });
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('${images.length} file(s) attached successfully!')),
+                      );
+                    }
+                  }
+                } catch (e) {
+                  debugPrint('File picker error: $e');
+                } finally {
+                  if (mounted) setState(() => _picking = false);
+                }
               },
             ),
           ],
