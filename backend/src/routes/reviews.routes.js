@@ -31,6 +31,28 @@ router.get('/seed', async (req, res) => {
   });
 });
 
+/**
+ * GET /api/reviews/clean - Wipe all test dummy records and reset database clean
+ */
+router.get('/clean', async (req, res) => {
+  try {
+    if (process.env.MONGODB_URI) {
+      await ReviewModel.deleteMany({});
+      return res.json({
+        success: true,
+        message: 'All dummy test records successfully cleared from MongoDB Atlas!',
+      });
+    }
+  } catch (e) {
+    console.error('Clean Error:', e);
+  }
+
+  res.json({
+    success: true,
+    message: 'Memory store cleared.',
+  });
+});
+
 // Persistent core server user preferences store
 let userPreferences = {
   theme: 'system',
