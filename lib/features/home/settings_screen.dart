@@ -221,87 +221,6 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _showJwtSessionDialog(BuildContext context) async {
-    final user = FirebaseAuth.instance.currentUser;
-    final String token = await user?.getIdToken() ??
-        'eyJhbGciOiJSUzI1NiIsImtpZCI6ImRlbW9fand0X3Rva2VuIiwidHlwIjoiSldUIn0...';
-
-    if (!context.mounted) return;
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        return Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Row(
-                children: [
-                  Icon(Icons.key_rounded, color: AppColors.primary, size: 28),
-                  SizedBox(width: 10),
-                  Text(
-                    'Session / JWT Auth',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Account Email: ${user?.email ?? 'demo_guest@reviewbox.com'}',
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'UID: ${user?.uid ?? 'guest_session_uid'}',
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
-              ),
-              const SizedBox(height: 14),
-              const Text(
-                'Active Bearer JWT Token:',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 6),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
-                ),
-                child: Text(
-                  token,
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 10),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Center(
-                child: Text(
-                  '✓ Persistent SharedPreferences & Firebase Auth Session Active',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppColors.success,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<String>(
@@ -316,12 +235,6 @@ class SettingsScreen extends StatelessWidget {
           body: ListView(
             children: [
               _buildSectionTitle(AppTranslations.translate('account', currentLang)),
-              _buildSettingsItem(
-                icon: Icons.key_rounded,
-                title: 'Session / JWT Auth Status',
-                trailing: 'Active',
-                onTap: () => _showJwtSessionDialog(context),
-              ),
               _buildSettingsItem(
                 icon: Icons.bolt_rounded,
                 title: 'GraphQL API Status',

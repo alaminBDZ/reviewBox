@@ -5,11 +5,10 @@ import '../../shared/widgets/ai_assistant_dialog.dart';
 import 'explore_screen.dart';
 import 'feed_screen.dart';
 import 'profile_screen.dart';
-import 'saved_places_screen.dart';
 
 /// Main Application Shell.
 /// Opens with [ExploreScreen] by default on app launch.
-/// Uses a [PageView] to allow horizontal swipe navigation between Explore, Home Feed, Saved, and Profile.
+/// Uses a [PageView] to allow horizontal swipe navigation between Explore, Home Feed, and Profile.
 class HomeScreen extends StatefulWidget {
   final int initialTab;
   const HomeScreen({super.key, this.initialTab = 0});
@@ -25,14 +24,13 @@ class _HomeScreenState extends State<HomeScreen> {
   final List<Widget> _screens = const [
     ExploreScreen(),
     FeedScreen(),
-    SavedPlacesScreen(),
     ProfileScreen(),
   ];
 
   @override
   void initState() {
     super.initState();
-    _tab = widget.initialTab;
+    _tab = widget.initialTab > 2 ? 0 : widget.initialTab;
     _pageController = PageController(initialPage: _tab);
   }
 
@@ -81,11 +79,6 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icon(Icons.dynamic_feed_outlined),
             selectedIcon: Icon(Icons.dynamic_feed_rounded),
             label: 'Home Feed',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.bookmark_outline_rounded),
-            selectedIcon: Icon(Icons.bookmark_rounded),
-            label: 'Saved',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
