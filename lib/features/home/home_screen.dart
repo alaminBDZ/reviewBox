@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
-import '../../shared/widgets/ai_assistant_dialog.dart';
+import '../review/create_post_screen.dart';
 import 'explore_screen.dart';
 import 'feed_screen.dart';
 import 'profile_screen.dart';
@@ -49,6 +49,13 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _openCreatePost() async {
+    await Navigator.push<PostResult>(
+      context,
+      MaterialPageRoute(builder: (_) => const CreatePostScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -62,9 +69,10 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.primary,
-        icon: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 20),
-        label: const Text('Ask AI', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-        onPressed: () => showAIAssistantDialog(context),
+        elevation: 4,
+        icon: const Icon(Icons.add_rounded, color: Colors.white, size: 24),
+        label: const Text('Post', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+        onPressed: _openCreatePost,
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,

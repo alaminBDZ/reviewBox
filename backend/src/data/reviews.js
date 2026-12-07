@@ -1,89 +1,8 @@
-// Temporary in-memory data store with tagging, recommendation signals, and review requests.
+// Real-Time Dynamic Review Store for ReviewBox Backend.
 // API contract support for GET, POST, PUT, DELETE /api/reviews
 
-let reviews = [
-  {
-    id: 1,
-    vendorName: 'Shams Mess',
-    category: 'Mess',
-    area: 'Zakir Hossain Road',
-    stars: 4,
-    body: 'Clean rooms and good food quality.',
-    userName: 'Tanvir Ahmed',
-    tags: ['#BudgetFriendly', '#CleanFood', '#NearCampus'],
-    isRequest: false,
-    createdAt: '2026-09-28T10:00:00Z',
-    commentsList: [{ id: 'c_1', name: 'Rafiul', text: 'Wifi could be a bit faster though.', time: '1h' }],
-  },
-  {
-    id: 2,
-    vendorName: 'Green Life Mess',
-    category: 'Mess',
-    area: '2 No. Gate',
-    stars: 0,
-    body: 'Asking Friends: Has anyone lived in Green Life Mess recently? How is the water supply and wifi speed?',
-    userName: 'Sadaf Karim',
-    tags: ['#FastWifi', '#NearCampus', '#BudgetFriendly'],
-    isRequest: true,
-    targetItemName: 'Green Life Mess',
-    createdAt: '2026-09-28T09:30:00Z',
-    commentsList: [{ id: 'c_req_1', name: 'Tanvir', text: 'Water supply is 24/7. Wifi gets 15Mbps average.', time: '45m' }],
-  },
-  {
-    id: 3,
-    vendorName: 'CU Food Court',
-    category: 'Restaurant',
-    area: 'University Area',
-    stars: 4,
-    body: 'Affordable and tasty, gets crowded at lunch.',
-    userName: 'Mim Chowdhury',
-    tags: ['#CleanFood', '#StudentDiscount'],
-    isRequest: false,
-    createdAt: '2026-09-27T08:30:00Z',
-    commentsList: [{ id: 'c_2', name: 'Mim', text: 'Their borhani is also amazing!', time: '3h' }],
-  },
-  {
-    id: 4,
-    vendorName: 'Al-Madina Mess',
-    category: 'Mess',
-    area: 'University Area',
-    stars: 4,
-    body: 'Decent price, average food variety.',
-    userName: 'Rafiul Islam',
-    tags: ['#BudgetFriendly'],
-    isRequest: false,
-    createdAt: '2026-09-26T14:00:00Z',
-    commentsList: [],
-  },
-  {
-    id: 5,
-    vendorName: 'Prabartak Girls Mess',
-    category: 'Mess',
-    area: 'Prabartak',
-    stars: 5,
-    body: 'Safe environment, CCTV at entrance, food quality above average.',
-    userName: 'Nusrat Jahan',
-    tags: ['#GirlsMess', '#ACRoom', '#QuietPlace'],
-    isRequest: false,
-    createdAt: '2026-09-25T09:15:00Z',
-    commentsList: [{ id: 'c_3', name: 'Nusrat', text: 'Been here 1 year, highly recommend!', time: '20h' }],
-  },
-  {
-    id: 6,
-    vendorName: 'Laptop Studio CU',
-    category: 'Gadget',
-    area: 'Reazuddin Bazar',
-    stars: 5,
-    body: 'Good deals on refurbished laptops and SSD upgrades.',
-    userName: 'Shanto Barua',
-    tags: ['#GoodService', '#StudentDiscount'],
-    isRequest: false,
-    createdAt: '2026-09-24T11:45:00Z',
-    commentsList: [],
-  },
-];
-
-let nextId = Math.max(0, ...reviews.map((r) => Number(r.id) || 0)) + 1;
+let reviews = [];
+let nextId = 1;
 
 function getAll() {
   return reviews;
@@ -110,7 +29,6 @@ function create(data) {
 function update(id, data) {
   const index = reviews.findIndex((r) => r.id === Number(id));
   if (index === -1) return null;
-  // Ignore undefined values so a partial update cannot erase existing fields.
   const changes = Object.fromEntries(
     Object.entries(data || {}).filter(([, value]) => value !== undefined),
   );
