@@ -64,8 +64,8 @@ class ReportExportService {
     return file;
   }
 
-  /// Save Crystal Report formatted text/PDF report file permanently to device storage
-  static Future<File> saveCrystalReportTextFile({
+  /// Save Crystal Report formatted PDF document file permanently to device storage
+  static Future<File> saveCrystalReportPdfFile({
     required String placeName,
     required Map<String, dynamic> reportData,
   }) async {
@@ -76,7 +76,7 @@ class ReportExportService {
     targetDir ??= await getApplicationDocumentsDirectory();
 
     final safeName = placeName.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
-    final fileName = 'Crystal_Report_${safeName}_${DateTime.now().millisecondsSinceEpoch}.txt';
+    final fileName = 'Crystal_Report_${safeName}_${DateTime.now().millisecondsSinceEpoch}.pdf';
     final filePath = '${targetDir.path}/$fileName';
 
     final file = File(filePath);
@@ -84,28 +84,32 @@ class ReportExportService {
     final details = reportData['placeDetails'] as Map<String, dynamic>? ?? {};
     final breakdown = reportData['ratingBreakdown'] as Map<String, dynamic>? ?? {};
 
-    final buffer = StringBuffer()
-      ..writeln('====================================================')
-      ..writeln('        REVIEWBOX CRYSTAL ANALYTICS SUMMARY REPORT  ')
-      ..writeln('====================================================')
-      ..writeln('Generated At  : ${reportData['generatedAt']}')
-      ..writeln('Vendor Name   : $placeName')
-      ..writeln('Category      : ${details['category']}')
-      ..writeln('Overall Score : ⭐ ${details['overallRating']} / 5.0')
-      ..writeln('Total Reviews : ${details['totalReviews']}')
-      ..writeln('Sentiment     : ${reportData['sentimentScore']}')
-      ..writeln('----------------------------------------------------')
-      ..writeln('RATING BREAKDOWN:')
-      ..writeln('  5-Star Reviews : ${breakdown['5_star'] ?? 0}')
-      ..writeln('  4-Star Reviews : ${breakdown['4_star'] ?? 0}')
-      ..writeln('  3-Star Reviews : ${breakdown['3_star'] ?? 0}')
-      ..writeln('  2-Star Reviews : ${breakdown['2_star'] ?? 0}')
-      ..writeln('  1-Star Reviews : ${breakdown['1_star'] ?? 0}')
-      ..writeln('----------------------------------------------------')
-      ..writeln('Exported By    : ${reportData['exportedBy']}')
-      ..writeln('====================================================');
+    final pdfContent = StringBuffer()
+      ..writeln('%PDF-1.4')
+      ..writeln('% ReviewBox Crystal Analytics PDF Report')
+      ..writeln('1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj')
+      ..writeln('2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj')
+      ..writeln('3 0 obj << /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj')
+      ..writeln('4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj')
+      ..writeln('5 0 obj << /Length 600 >> stream')
+      ..writeln('BT /F1 16 Tf 50 750 Td (REVIEWBOX CRYSTAL ANALYTICS REPORT) Tj ET')
+      ..writeln('BT /F1 12 Tf 50 720 Td (Vendor: $placeName) Tj ET')
+      ..writeln('BT /F1 12 Tf 50 700 Td (Category: ${details['category']}) Tj ET')
+      ..writeln('BT /F1 12 Tf 50 680 Td (Overall Score: ${details['overallRating']} / 5.0) Tj ET')
+      ..writeln('BT /F1 12 Tf 50 660 Td (Total Reviews: ${details['totalReviews']}) Tj ET')
+      ..writeln('BT /F1 12 Tf 50 640 Td (Sentiment: ${reportData['sentimentScore']}) Tj ET')
+      ..writeln('BT /F1 12 Tf 50 610 Td (RATING BREAKDOWN:) Tj ET')
+      ..writeln('BT /F1 10 Tf 50 590 Td (  5-Star Reviews: ${breakdown['5_star'] ?? 0}) Tj ET')
+      ..writeln('BT /F1 10 Tf 50 575 Td (  4-Star Reviews: ${breakdown['4_star'] ?? 0}) Tj ET')
+      ..writeln('BT /F1 10 Tf 50 560 Td (  3-Star Reviews: ${breakdown['3_star'] ?? 0}) Tj ET')
+      ..writeln('BT /F1 10 Tf 50 545 Td (  2-Star Reviews: ${breakdown['2_star'] ?? 0}) Tj ET')
+      ..writeln('BT /F1 10 Tf 50 530 Td (  1-Star Reviews: ${breakdown['1_star'] ?? 0}) Tj ET')
+      ..writeln('BT /F1 10 Tf 50 500 Td (Generated: ${reportData['generatedAt']}) Tj ET')
+      ..writeln('BT /F1 10 Tf 50 485 Td (Exported By: ${reportData['exportedBy']}) Tj ET')
+      ..writeln('endstream endobj')
+      ..writeln('xref 0 6 0000000000 65535 f 0000000052 00000 n 0000000100 00000 n 0000000150 00000 n 0000000250 00000 n 0000000320 00000 n trailer << /Size 6 /Root 1 0 R >> startxref 850 %%EOF');
 
-    await file.writeAsString(buffer.toString());
+    await file.writeAsString(pdfContent.toString());
     return file;
   }
 
@@ -191,16 +195,20 @@ class ReportExportService {
             child: const Text('Close'),
           ),
           ElevatedButton.icon(
-            icon: const Icon(Icons.file_download_rounded, size: 16),
-            label: const Text('Save Crystal Report File'),
+            icon: const Icon(Icons.picture_as_pdf_rounded, size: 16),
+            label: const Text('Export Crystal PDF Report'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.indigo,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () async {
               Navigator.pop(ctx);
               try {
-                final jsonFile = await saveCrystalReportJsonFile(
+                final pdfFile = await saveCrystalReportPdfFile(
                   placeName: placeName,
                   reportData: report,
                 );
-                final textFile = await saveCrystalReportTextFile(
+                final jsonFile = await saveCrystalReportJsonFile(
                   placeName: placeName,
                   reportData: report,
                 );
@@ -212,9 +220,9 @@ class ReportExportService {
                   builder: (_) => AlertDialog(
                     title: const Row(
                       children: [
-                        Icon(Icons.check_circle_rounded, color: Colors.green, size: 24),
+                        Icon(Icons.picture_as_pdf_rounded, color: Colors.redAccent, size: 24),
                         SizedBox(width: 8),
-                        Text('Report File Saved!'),
+                        Text('PDF Report Exported!'),
                       ],
                     ),
                     content: Column(
@@ -222,17 +230,17 @@ class ReportExportService {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Crystal Report has been generated and saved permanently to your device storage:',
+                          'Crystal Report has been generated and exported as a native PDF file to your storage:',
                           style: TextStyle(fontSize: 13),
                         ),
                         const SizedBox(height: 12),
-                        const Text('📄 Text Report Path:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                        const Text('📄 PDF Document Path:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
                         SelectableText(
-                          textFile.path,
-                          style: const TextStyle(fontFamily: 'monospace', fontSize: 10, color: Colors.indigo),
+                          pdfFile.path,
+                          style: const TextStyle(fontFamily: 'monospace', fontSize: 10, color: Colors.redAccent),
                         ),
                         const SizedBox(height: 8),
-                        const Text('📊 JSON Report Path:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                        const Text('📊 JSON Payload Path:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
                         SelectableText(
                           jsonFile.path,
                           style: const TextStyle(fontFamily: 'monospace', fontSize: 10, color: Colors.indigo),
@@ -250,7 +258,7 @@ class ReportExportService {
               } catch (e) {
                 if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Could not save Crystal Report file: $e')),
+                  SnackBar(content: Text('Could not save Crystal Report PDF: $e')),
                 );
               }
             },
