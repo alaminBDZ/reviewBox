@@ -1232,6 +1232,39 @@ class _FeedScreenState extends State<FeedScreen> {
             ),
           ),
 
+          // Prominent Top Star Rating Badge
+          if (r.isReview && r.rating > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+              child: Row(
+                children: [
+                  ...List.generate(5, (starIdx) {
+                    return Icon(
+                      starIdx < r.rating.round() ? Icons.star_rounded : Icons.star_border_rounded,
+                      color: AppColors.star,
+                      size: 18,
+                    );
+                  }),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppColors.star.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${r.rating.toStringAsFixed(1)} / 5.0',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFFD97706),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
           // Caption Text
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),

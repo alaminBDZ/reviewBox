@@ -317,13 +317,29 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
       {Color? color, required VoidCallback onTap}) {
     final c = color ?? theme.textTheme.bodyMedium?.color ?? Colors.grey;
     return Expanded(
-      child: OutlinedButton.icon(
+      child: OutlinedButton(
         onPressed: onTap,
-        icon: Icon(icon, size: 18, color: c),
-        label: Text(label, style: TextStyle(color: c)),
         style: OutlinedButton.styleFrom(
           side: BorderSide(color: theme.dividerColor),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
           minimumSize: const Size.fromHeight(46),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: c),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -333,6 +349,12 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
       children: [
+        // Prominent Rating Summary Meter at top of Overview
+        TailwindRatingMeter(
+          rating: widget.rating,
+          totalReviews: widget.reviewCount,
+        ),
+        const SizedBox(height: 20),
         Text('About', style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         Text(
@@ -340,7 +362,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
               'clean environment and decent food. Suitable for university students.',
           style: theme.textTheme.bodyLarge,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -348,31 +370,50 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: theme.dividerColor),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.location_on_rounded, color: AppColors.primary, size: 28),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
+              Row(
+                children: [
+                  const Icon(Icons.location_on_rounded, color: AppColors.primary, size: 24),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
                       DirectionsService.calculateRealDistance(widget.name),
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
                     ),
-                    Text(widget.area, style: theme.textTheme.bodyMedium),
-                  ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.only(left: 32),
+                child: Text(
+                  widget.area,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey),
                 ),
               ),
-              OutlinedButton.icon(
-                onPressed: () {
-                  DirectionsService.openGoogleMapsDirections(
-                    placeName: widget.name,
-                    area: widget.area,
-                  );
-                },
-                icon: const Icon(Icons.navigation_rounded, size: 16),
-                label: const Text('Directions'),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    DirectionsService.openGoogleMapsDirections(
+                      placeName: widget.name,
+                      area: widget.area,
+                    );
+                  },
+                  icon: const Icon(Icons.navigation_rounded, size: 18),
+                  label: const Text('Open Turn-by-Turn Directions'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                    side: const BorderSide(color: AppColors.primary, width: 1.2),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
               ),
             ],
           ),
@@ -399,12 +440,6 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
               const Icon(Icons.attach_money_rounded, color: AppColors.primary, size: 28),
             ],
           ),
-        ),
-        const SizedBox(height: 20),
-        // Tailwind / Sass Rating Breakdown System
-        TailwindRatingMeter(
-          rating: widget.rating,
-          totalReviews: widget.reviewCount,
         ),
       ],
     );
