@@ -68,4 +68,5 @@ erDiagram
 
 ## 📄 Scalable Export Files
 
-- **LaTeX ERD Source:** `docs/ERD_Database_Diagram.tex` (Exports to vector PDF using Visio/EDrawMax/LaTeX).
+- **LaTeX ERD Source File:** [`docs/ERD_Database_Diagram.tex`](ERD_Database_Diagram.tex)
+- **Vector PDF Diagram File:** [`docs/ERD_Database_Diagram.pdf`](ERD_Database_Diagram.pdf)

@@ -1,38 +1,197 @@
-\documentclass{article}
-\usepackage[utf8]{inputenc}
-\usepackage{tikz}
-\usetikzlibrary{shapes.multipart, positioning, arrows.meta}
+\documentclass[tikz,border=14pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{positioning,calc,shapes.multipart,arrows.meta}
 
-\title{ReviewBox Database Entity-Relationship Diagram (ERD)}
-\author{ReviewBox Core Development Team}
-\date{\today}
+% ---------- Palette ----------
+\definecolor{brand}{HTML}{6C3FC5}
+\definecolor{core}{HTML}{1F3A5F}
+\definecolor{geo}{HTML}{2E7D6B}
+\definecolor{soc}{HTML}{C2185B}
+\definecolor{sys}{HTML}{546E7A}
+\definecolor{bodybg}{HTML}{F8F7FC}
+\definecolor{line}{HTML}{4A5568}
+\definecolor{pkc}{HTML}{C0392B}
+\definecolor{fkc}{HTML}{2B6CB0}
+
+\newcommand{\PK}{\textcolor{pkc}{\scriptsize\textbf{PK}}}
+\newcommand{\FK}{\textcolor{fkc}{\scriptsize\textbf{FK}}}
+\newcommand{\UQ}{\textcolor{gray}{\scriptsize\textbf{UQ}}}
+\newcommand{\attr}[3]{\makebox[1.2cm][l]{#1}\makebox[3.3cm][l]{#2}{\scriptsize\textcolor{gray}{#3}}\\}
+\newcommand{\ename}[1]{\textcolor{white}{\bfseries\small #1}}
+
+\tikzset{
+  entity/.style={rectangle split, rectangle split parts=2,
+    draw=line, line width=0.8pt, rounded corners=3pt,
+    text width=7.2cm, align=left, inner sep=5pt, font=\footnotesize},
+  rel/.style={-{Latex[length=2.2mm]}, line width=0.9pt, color=line, rounded corners=6pt},
+  card/.style={font=\small\bfseries, fill=white, inner sep=1.5pt, text=brand},
+  relname/.style={font=\scriptsize\itshape, fill=white, inner sep=1.5pt, text=line},
+}
 
 \begin{document}
-\maketitle
+\begin{tikzpicture}
 
-\section*{Entity-Relationship Specification}
-The ReviewBox database schema consists of 6 primary entities managing users, reviews, comments, reactions, places, and sessions.
+% ================= ENTITIES =================
+\node[entity, rectangle split part fill={core,bodybg}] (users) at (0,0) {
+  \ename{USERS}\nodepart{second}
+  \attr{\PK}{user\_id}{VARCHAR / ObjectId}
+  \attr{}{name}{VARCHAR(100)}
+  \attr{\UQ}{email}{VARCHAR(150)}
+  \attr{\UQ}{username}{VARCHAR(50)}
+  \attr{}{bio}{VARCHAR(255)}
+  \attr{}{profile\_pic\_url}{VARCHAR(255)}
+  \attr{}{university}{VARCHAR(100)}
+  \attr{}{department}{VARCHAR(100)}
+  \attr{}{role}{ENUM(student, admin)}
+  \attr{}{badge\_rank}{VARCHAR(50)}
+  \attr{}{is\_private}{BOOLEAN}
+  \attr{}{created\_at}{TIMESTAMP}
+};
+\node[entity, rectangle split part fill={sys,bodybg}] (pref) at (-11.5,0) {
+  \ename{USER\_PREFERENCES}\nodepart{second}
+  \attr{\PK}{pref\_id}{VARCHAR}
+  \attr{\FK}{user\_id}{VARCHAR, UQ}
+  \attr{}{theme\_mode}{ENUM(3 modes)}
+  \attr{}{language}{ENUM(en, bn)}
+};
 
-\begin{center}
-\begin{tikzpicture}[
-    node distance=2.5cm,
-    entity/.style={draw, rectangle, minimum width=3cm, minimum height=1.2cm, fill=blue!10, align=center},
-    relationship/.style={draw, diamond, aspect=2, minimum width=2.5cm, fill=orange!10, align=center}
-]
+\node[entity, rectangle split part fill={brand,bodybg}] (rev) at (11.5,0) {
+  \ename{REVIEWS}\nodepart{second}
+  \attr{\PK}{review\_id}{VARCHAR / ObjectId}
+  \attr{\FK}{user\_id}{VARCHAR}
+  \attr{\FK}{place\_id}{VARCHAR}
+  \attr{}{vendor\_name}{VARCHAR(150)}
+  \attr{}{category}{ENUM}
+  \attr{}{area}{VARCHAR(100)}
+  \attr{}{stars}{FLOAT (1--5)}
+  \attr{}{body}{TEXT}
+  \attr{}{tags}{ARRAY[VARCHAR]}
+  \attr{}{is\_request}{BOOLEAN}
+  \attr{}{target\_item\_name}{VARCHAR, NULL}
+  \attr{}{up\_votes}{INT}
+  \attr{}{down\_votes}{INT}
+  \attr{}{created\_at}{TIMESTAMP}
+};
+\node[entity, rectangle split part fill={brand,bodybg}] (media) at (11.5,10) {
+  \ename{REVIEW\_MEDIA}\nodepart{second}
+  \attr{\PK}{media\_id}{VARCHAR}
+  \attr{\FK}{review\_id}{VARCHAR}
+  \attr{}{url}{VARCHAR(255)}
+  \attr{}{media\_type}{ENUM(image, video)}
+};
 
-% Entities
-\node[entity] (user) {\textbf{USER}\\ \small id, username, email, role};
-\node[entity, right=of user] (review) {\textbf{REVIEW}\\ \small id, title, body, stars, category};
-\node[entity, right=of review] (comment) {\textbf{COMMENT}\\ \small id, text, createdAt};
-\node[entity, below=of review] (reaction) {\textbf{REACTION}\\ \small id, type (Like/Love/Haha)};
+\node[entity, rectangle split part fill={geo,bodybg}] (place) at (23,0) {
+  \ename{PLACES}\nodepart{second}
+  \attr{\PK}{place\_id}{VARCHAR}
+  \attr{}{name}{VARCHAR(150)}
+  \attr{}{category}{ENUM}
+  \attr{}{area}{VARCHAR(100)}
+  \attr{}{avg\_rating}{FLOAT}
+  \attr{}{review\_count}{INT}
+  \attr{}{latitude}{DOUBLE}
+  \attr{}{longitude}{DOUBLE}
+};
+\node[entity, rectangle split part fill={geo,bodybg}] (saved) at (23,10) {
+  \ename{SAVED\_PLACES}\nodepart{second}
+  \attr{\PK,\FK}{user\_id}{VARCHAR}
+  \attr{\PK,\FK}{place\_id}{VARCHAR}
+  \attr{}{saved\_at}{TIMESTAMP}
+};
 
-% Relationships
-\draw[->, >=Stealth] (user) -- node[above] {\small Posts (1:N)} (review);
-\draw[->, >=Stealth] (review) -- node[above] {\small Contains (1:N)} (comment);
-\draw[->, >=Stealth] (user) -- node[right] {\small Reacts (1:N)} (reaction);
-\draw[->, >=Stealth] (reaction) -- node[right] {\small Belongs To (N:1)} (review);
+\node[entity, rectangle split part fill={soc,bodybg}] (com) at (11.5,-11) {
+  \ename{COMMENTS}\nodepart{second}
+  \attr{\PK}{comment\_id}{VARCHAR}
+  \attr{\FK}{review\_id}{VARCHAR}
+  \attr{\FK}{user\_id}{VARCHAR}
+  \attr{\FK}{parent\_comment\_id}{VARCHAR, NULL (self)}
+  \attr{}{text}{TEXT}
+  \attr{}{created\_at}{TIMESTAMP}
+};
+\node[entity, rectangle split part fill={soc,bodybg}] (react) at (23,-11) {
+  \ename{REACTIONS}\nodepart{second}
+  \attr{\PK}{reaction\_id}{VARCHAR}
+  \attr{\FK}{review\_id}{VARCHAR}
+  \attr{\FK}{user\_id}{VARCHAR}
+  \attr{}{reaction\_type}{ENUM(6 types)}
+  \attr{}{created\_at}{TIMESTAMP}
+};
+
+% ================= RELATIONSHIPS =================
+% USERS 1-1 PREFERENCES
+\draw[rel] (users.west) -- (pref.east);
+\node[card] at ($(users.west)+(-0.5,0.35)$) {1};
+\node[card] at ($(pref.east)+(0.5,0.35)$) {1};
+\node[relname] at ($(users.west)!0.5!(pref.east)+(0,0.4)$) {has};
+
+% USERS 1-N REVIEWS
+\draw[rel] (users.east) -- (rev.west);
+\node[card] at ($(users.east)+(0.5,0.35)$) {1};
+\node[card] at ($(rev.west)+(-0.5,0.35)$) {N};
+\node[relname] at ($(users.east)!0.5!(rev.west)+(0,0.4)$) {writes};
+
+% USERS 1-N COMMENTS
+\draw[rel] ($(users.south)+(1.5,0)$) |- (com.west);
+\node[card] at ($(users.south)+(1.9,-0.5)$) {1};
+\node[card] at ($(com.west)+(-0.5,0.35)$) {N};
+\node[relname] at (3.2,-7.5) {posts};
+
+% USERS 1-N REACTIONS
+\draw[rel] ($(users.south)+(-1.5,0)$) |- ($(react.south)+(0,-1.4)$) -- (react.south);
+\node[card] at ($(users.south)+(-1.9,-0.5)$) {1};
+\node[card] at ($(react.south)+(0.4,-0.6)$) {N};
+\node[relname] at (-0.6,-14.4) {gives};
+
+% USERS 1-N SAVED_PLACES
+\draw[rel] ($(users.north)+(2,0)$) |- ($(saved.north)+(0,1.8)$) -- (saved.north);
+\node[card] at ($(users.north)+(2.4,0.5)$) {1};
+\node[card] at ($(saved.north)+(0.4,0.6)$) {N};
+\node[relname] at (7.0,12.4) {bookmarks};
+
+% PLACES 1-N REVIEWS
+\draw[rel] (place.west) -- (rev.east);
+\node[card] at ($(place.west)+(-0.5,0.35)$) {1};
+\node[card] at ($(rev.east)+(0.5,0.35)$) {N};
+\node[relname] at ($(place.west)!0.5!(rev.east)+(0,0.4)$) {has};
+
+% PLACES 1-N SAVED_PLACES
+\draw[rel] (place.north) -- (saved.south);
+\node[card] at ($(place.north)+(0.4,0.5)$) {1};
+\node[card] at ($(saved.south)+(0.4,-0.5)$) {N};
+\node[relname] at ($(place.north)!0.5!(saved.south)+(1.2,0)$) {saved as};
+
+% REVIEWS 1-N MEDIA
+\draw[rel] (rev.north) -- (media.south);
+\node[card] at ($(rev.north)+(0.4,0.5)$) {1};
+\node[card] at ($(media.south)+(0.4,-0.5)$) {N};
+\node[relname] at ($(rev.north)!0.5!(media.south)+(1.0,0)$) {attaches};
+
+% REVIEWS 1-N COMMENTS
+\draw[rel] (rev.south) -- (com.north);
+\node[card] at ($(rev.south)+(0.4,-0.5)$) {1};
+\node[card] at ($(com.north)+(0.4,0.5)$) {N};
+\node[relname] at ($(rev.south)!0.5!(com.north)+(0.9,0)$) {has};
+
+% REVIEWS 1-N REACTIONS
+\draw[rel] ($(rev.east)+(0,-1.8)$) -- ++(1.8,0) |- (react.west);
+\node[card] at ($(rev.east)+(0.5,-1.45)$) {1};
+\node[card] at ($(react.west)+(-0.5,0.35)$) {N};
+\node[relname] at (17.0,-6.0) {receives};
+
+% ================= LEGEND / TITLE =================
+\node[draw=line, rounded corners=3pt, fill=white, font=\scriptsize, align=left, inner sep=6pt]
+  at (-9,-9) {
+  \textbf{Legend}\\[2pt]
+  \PK\ Primary Key \quad \FK\ Foreign Key \quad \UQ\ Unique\\[2pt]
+  \textbf{1}\,=\,one \quad \textbf{N}\,=\,many (arrow points to the many side)\\[2pt]
+  \textcolor{core}{\rule{6pt}{6pt}} Users \quad \textcolor{brand}{\rule{6pt}{6pt}} Reviews \quad
+  \textcolor{geo}{\rule{6pt}{6pt}} Places \quad \textcolor{soc}{\rule{6pt}{6pt}} Engagement \quad
+  \textcolor{sys}{\rule{6pt}{6pt}} Settings\\[2pt]
+  COMMENTS.parent\_comment\_id references COMMENTS (nested replies).\\
+  REACTIONS: one reaction per (review, user).
+};
+\node[font=\LARGE\bfseries, text=brand] at (11.5,16.5) {ReviewBox --- Entity Relationship Diagram};
 
 \end{tikzpicture}
-\end{center}
-
 \end{document}
