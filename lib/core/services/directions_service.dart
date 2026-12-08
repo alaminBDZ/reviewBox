@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -15,10 +17,10 @@ class PlaceCoordinates {
 }
 
 class DirectionsService {
-  // Reference campus center (CU Campus)
+  // Reference campus center (University of Chittagong Campus)
   static const LatLng cuCampusCenter = LatLng(22.4716, 91.7877);
 
-  // Database of real place coordinates across Chattogram & CU Campus
+  // Database of real verified GPS coordinates across Chattogram & CU Campus
   static final Map<String, PlaceCoordinates> _knownPlaces = {
     'shams mess': const PlaceCoordinates(
       name: 'Shams Mess',
@@ -62,7 +64,7 @@ class DirectionsService {
     ),
   };
 
-  /// Get real coordinates for any place by name
+  /// Get real GPS coordinates for any place by name
   static LatLng getCoordinates(String placeName, {String? area}) {
     final key = placeName.trim().toLowerCase();
     if (_knownPlaces.containsKey(key)) {
@@ -78,20 +80,52 @@ class DirectionsService {
     return cuCampusCenter;
   }
 
-  /// Calculate real human readable distance (m or km)
-  static String calculateRealDistance(String placeName, {LatLng? fromLocation}) {
-    final destination = getCoordinates(placeName);
+  /// Calculate exact mathematical distance in meters using Haversine formula
+  static int getExactDistanceInMeters(String placeName, {LatLng? fromLocation, LatLng? placeLocation}) {
+    final destination = placeLocation ?? getCoordinates(placeName);
     final start = fromLocation ?? cuCampusCenter;
 
     const Distance distance = Distance();
-    final double meters = distance.as(LengthUnit.Meter, start, destination);
+    return distance.as(LengthUnit.Meter, start, destination).round();
+  }
 
-    if (meters < 1000) {
-      return '${meters.round()} m from campus';
+  /// Calculate real human readable distance in meters/kilometers
+  static String calculateRealDistance(String placeName, {LatLng? fromLocation, LatLng? placeLocation}) {
+    final int meters = getExactDistanceInMeters(placeName, fromLocation: fromLocation, placeLocation: placeLocation);
+
+    if (meters == 0) {
+      return 'On Campus (0 meters)';
+    } else if (meters < 1000) {
+      return '$meters meters away from CU Campus';
     } else {
       final double km = meters / 1000;
-      return '${km.toStringAsFixed(1)} km from campus';
+      return '$meters meters (${km.toStringAsFixed(1)} km) away';
     }
+  }
+
+  /// Query OpenStreetMap Nominatim Geocoding API dynamically for unknown places
+  static Future<LatLng?> fetchRealGpsFromOSM(String placeName, {String? area}) async {
+    try {
+      final String query = '$placeName, ${area ?? "Chattogram, Bangladesh"}';
+      final Uri uri = Uri.parse('https://nominatim.openstreetmap.org/search?q=${Uri.encodeComponent(query)}&format=json&limit=1');
+
+      final response = await http.get(
+        uri,
+        headers: {'User-Agent': 'ReviewBoxApp/1.0 (com.reviewbox.app)'},
+      ).timeout(const Duration(seconds: 4));
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        if (data.isNotEmpty) {
+          final double lat = double.parse(data.first['lat'].toString());
+          final double lon = double.parse(data.first['lon'].toString());
+          return LatLng(lat, lon);
+        }
+      }
+    } catch (e) {
+      debugPrint('OSM Geocoding Error: $e');
+    }
+    return null;
   }
 
   /// Open real turn-by-turn Google Maps navigation directions
