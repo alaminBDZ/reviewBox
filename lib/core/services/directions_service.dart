@@ -20,7 +20,7 @@ class DirectionsService {
   // Reference campus center (University of Chittagong Campus)
   static const LatLng cuCampusCenter = LatLng(22.4716, 91.7877);
 
-  // Database of real verified GPS coordinates across Chattogram & CU Campus
+  // Database of verified GPS coordinates across Chattogram & CU Campus
   static final Map<String, PlaceCoordinates> _knownPlaces = {
     'shams mess': const PlaceCoordinates(
       name: 'Shams Mess',
@@ -64,19 +64,52 @@ class DirectionsService {
     ),
   };
 
-  /// Get real GPS coordinates for any place by name
+  /// Query OpenStreetMap Nominatim Geocoding API live over HTTP
+  static Future<LatLng?> fetchRealGpsFromOSM(String placeName, {String? area}) async {
+    try {
+      final String query = '$placeName, ${area ?? "Chattogram, Bangladesh"}';
+      final Uri uri = Uri.parse('https://nominatim.openstreetmap.org/search?q=${Uri.encodeComponent(query)}&format=json&limit=1');
+
+      final response = await http.get(
+        uri,
+        headers: {'User-Agent': 'ReviewBoxApp/1.0 (com.reviewbox.app)'},
+      ).timeout(const Duration(seconds: 4));
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        if (data.isNotEmpty) {
+          final double lat = double.parse(data.first['lat'].toString());
+          final double lon = double.parse(data.first['lon'].toString());
+          debugPrint('DirectionsService: Fetched real API GPS for $placeName -> ($lat, $lon)');
+          return LatLng(lat, lon);
+        }
+      }
+    } catch (e) {
+      debugPrint('OSM Geocoding API Error: $e');
+    }
+    return null;
+  }
+
+  /// Get real GPS coordinates asynchronously from API first, then fallback
+  static Future<LatLng> getCoordinatesAsync(String placeName, {String? area}) async {
+    final apiGps = await fetchRealGpsFromOSM(placeName, area: area);
+    if (apiGps != null) {
+      return apiGps;
+    }
+    return getCoordinates(placeName, area: area);
+  }
+
+  /// Get fallback coordinates for known places
   static LatLng getCoordinates(String placeName, {String? area}) {
     final key = placeName.trim().toLowerCase();
     if (_knownPlaces.containsKey(key)) {
       return _knownPlaces[key]!.location;
     }
-    // Match partial name
     for (final entry in _knownPlaces.entries) {
       if (key.contains(entry.key) || entry.key.contains(key)) {
         return entry.value.location;
       }
     }
-    // Default fallback to CU Campus
     return cuCampusCenter;
   }
 
@@ -103,41 +136,15 @@ class DirectionsService {
     }
   }
 
-  /// Query OpenStreetMap Nominatim Geocoding API dynamically for unknown places
-  static Future<LatLng?> fetchRealGpsFromOSM(String placeName, {String? area}) async {
-    try {
-      final String query = '$placeName, ${area ?? "Chattogram, Bangladesh"}';
-      final Uri uri = Uri.parse('https://nominatim.openstreetmap.org/search?q=${Uri.encodeComponent(query)}&format=json&limit=1');
-
-      final response = await http.get(
-        uri,
-        headers: {'User-Agent': 'ReviewBoxApp/1.0 (com.reviewbox.app)'},
-      ).timeout(const Duration(seconds: 4));
-
-      if (response.statusCode == 200) {
-        final List<dynamic> data = jsonDecode(response.body);
-        if (data.isNotEmpty) {
-          final double lat = double.parse(data.first['lat'].toString());
-          final double lon = double.parse(data.first['lon'].toString());
-          return LatLng(lat, lon);
-        }
-      }
-    } catch (e) {
-      debugPrint('OSM Geocoding Error: $e');
-    }
-    return null;
-  }
-
   /// Open real turn-by-turn Google Maps navigation directions
   static Future<bool> openGoogleMapsDirections({
     required String placeName,
     String? area,
     LatLng? location,
   }) async {
-    final LatLng dest = location ?? getCoordinates(placeName, area: area);
+    final LatLng dest = location ?? await getCoordinatesAsync(placeName, area: area);
     final String query = Uri.encodeComponent('$placeName, ${area ?? "Chattogram, Bangladesh"}');
 
-    // Google Maps Universal Direct Navigation Intent URL
     final Uri googleMapsUrl = Uri.parse(
       'https://www.google.com/maps/dir/?api=1&destination=${dest.latitude},${dest.longitude}&destination_place_id=$query&travelmode=driving',
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_service.dart';
@@ -118,11 +119,21 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
     ),
   ];
 
+  LatLng? _apiGpsLocation;
+
   @override
   void initState() {
     super.initState();
     _checkSavedStatus();
     _loadUserPermissions();
+    _fetchApiGpsLocation();
+  }
+
+  Future<void> _fetchApiGpsLocation() async {
+    final gps = await DirectionsService.fetchRealGpsFromOSM(widget.name, area: widget.area);
+    if (mounted && gps != null) {
+      setState(() => _apiGpsLocation = gps);
+    }
   }
 
   Future<void> _loadUserPermissions() async {
@@ -379,7 +390,10 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      DirectionsService.calculateRealDistance(widget.name),
+                      DirectionsService.calculateRealDistance(
+                        widget.name,
+                        placeLocation: _apiGpsLocation,
+                      ),
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
@@ -392,7 +406,9 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
               Padding(
                 padding: const EdgeInsets.only(left: 32),
                 child: Text(
-                  widget.area,
+                  _apiGpsLocation != null
+                      ? 'GPS: ${_apiGpsLocation!.latitude.toStringAsFixed(4)}°N, ${_apiGpsLocation!.longitude.toStringAsFixed(4)}°E (${widget.area})'
+                      : widget.area,
                   style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey),
                 ),
               ),
@@ -404,6 +420,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> with SingleTicker
                     DirectionsService.openGoogleMapsDirections(
                       placeName: widget.name,
                       area: widget.area,
+                      location: _apiGpsLocation,
                     );
                   },
                   icon: const Icon(Icons.navigation_rounded, size: 18),
