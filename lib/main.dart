@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import 'core/network/api_service.dart';
 import 'core/services/session_service.dart';
 import 'core/services/theme_service.dart';
 import 'core/theme/app_theme.dart';
@@ -20,6 +21,13 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  // Auto-seed initial reviews collection into Firebase Firestore Cloud Database
+  try {
+    ApiService.seedInitialReviewsToFirestore();
+  } catch (e) {
+    debugPrint('Firestore seed on startup: $e');
+  }
 
   // Initialize permanently saved theme (defaults to system theme & syncs with core server)
   await ThemeService.initTheme();
