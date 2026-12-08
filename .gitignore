@@ -1,3 +1,6 @@
+# Agent Skills & IDE Metadata
+.agents/
+
 # Miscellaneous
 *.class
 *.log

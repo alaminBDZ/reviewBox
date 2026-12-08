@@ -201,4 +201,8 @@ query GetReviews {
 
 ## 📄 License & Attribution
 
-Distributed under the **MIT License**. Created with ❤️ by **Al-Amin** for University Campus Students.
+```text
+Copyright (c) 2026 Md. Alamin Molla. All Rights Reserved.
+
+Unauthorized copying, modification, distribution, or use of this code, via any medium, is strictly prohibited without prior written permission from the author.
+```
