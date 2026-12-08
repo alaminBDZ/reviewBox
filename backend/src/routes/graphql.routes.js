@@ -1,12 +1,11 @@
 const express = require('express');
 const router = express.Router();
-const mongoose = require('mongoose');
+const { firestore, admin } = require('../data/firestore');
 const store = require('../data/reviews');
-const { ReviewModel } = require('../data/db');
 
 /**
  * Lightweight, high-performance GraphQL Execution Engine for ReviewBox.
- * Connects GraphQL queries & mutations directly to Firebase Firestore & MongoDB.
+ * Connects GraphQL queries & mutations directly to Firebase Firestore Cloud Database.
  */
 
 const schemaTypeDefs = `
@@ -53,54 +52,50 @@ const schemaTypeDefs = `
   }
 `;
 
-function isMongoConnected() {
-  return Boolean(process.env.MONGODB_URI && mongoose.connection.readyState === 1);
-}
-
-function formatDoc(doc) {
-  if (!doc) return null;
-  const obj = doc.toObject ? doc.toObject({ virtuals: true }) : doc;
+function formatFirestoreDoc(doc) {
+  if (!doc || !doc.exists) return null;
+  const data = doc.data();
   return {
-    id: obj._id ? obj._id.toString() : String(obj.id),
-    vendorName: obj.vendorName,
-    category: obj.category,
-    area: obj.area || '',
-    stars: obj.stars || 0,
-    body: obj.body,
-    userName: obj.userName || 'Anonymous',
-    tags: obj.tags || [],
-    isRequest: Boolean(obj.isRequest),
-    targetItemName: obj.targetItemName || null,
-    commentsList: (obj.commentsList || []).map((c) => ({
-      id: c.id || (c._id ? c._id.toString() : 'c_' + Date.now()),
+    id: doc.id,
+    vendorName: data.vendorName || data.targetItemName || 'General Place',
+    category: data.category || 'Mess',
+    area: data.area || '',
+    stars: Number(data.stars) || 0,
+    body: data.body || '',
+    userName: data.userName || 'Anonymous',
+    tags: data.tags || [],
+    isRequest: Boolean(data.isRequest),
+    targetItemName: data.targetItemName || null,
+    commentsList: (data.commentsList || []).map((c) => ({
+      id: c.id || 'c_' + Date.now(),
       name: c.name || 'Anonymous',
       text: c.text || '',
       time: c.time || 'Just now',
     })),
-    createdAt: obj.createdAt ? new Date(obj.createdAt).toISOString() : new Date().toISOString(),
+    createdAt: data.createdAt ? (data.createdAt.toDate ? data.createdAt.toDate().toISOString() : data.createdAt.toString()) : new Date().toISOString(),
   };
 }
 
-// Resolvers implementation
+// GraphQL Resolvers connecting directly to Firebase Firestore
 const resolvers = {
   reviews: async ({ category, tag, page = 1, limit = 10 }) => {
     try {
-      if (isMongoConnected()) {
-        const filter = {};
-        if (category && category !== 'All') filter.category = new RegExp('^' + category + '$', 'i');
-        if (tag && tag !== '#All') filter.tags = tag;
+      if (firestore) {
+        let queryRef = firestore.collection('reviews');
+        if (category && category !== 'All') {
+          queryRef = queryRef.where('category', '==', category);
+        }
+        if (tag && tag !== '#All') {
+          queryRef = queryRef.where('tags', 'array-contains', tag);
+        }
 
-        const start = (page - 1) * limit;
-        const docs = await ReviewModel.find(filter)
-          .sort({ createdAt: -1 })
-          .skip(start)
-          .limit(limit)
-          .lean();
-
-        return docs.map(formatDoc);
+        const snapshot = await queryRef.limit(limit * page).get();
+        if (!snapshot.empty) {
+          return snapshot.docs.map(formatFirestoreDoc);
+        }
       }
     } catch (e) {
-      console.error('GraphQL Reviews Error:', e);
+      console.error('GraphQL Firestore Reviews Error:', e.message);
     }
 
     let items = store.getAll();
@@ -116,9 +111,11 @@ const resolvers = {
 
   review: async ({ id }) => {
     try {
-      if (isMongoConnected() && mongoose.Types.ObjectId.isValid(id)) {
-        const doc = await ReviewModel.findById(id).lean();
-        if (doc) return formatDoc(doc);
+      if (firestore && id) {
+        const doc = await firestore.collection('reviews').doc(id).get();
+        if (doc.exists) {
+          return formatFirestoreDoc(doc);
+        }
       }
     } catch (_) {}
 
@@ -127,10 +124,11 @@ const resolvers = {
 
   trendingReviews: async () => {
     try {
-      if (isMongoConnected()) {
-        const docs = await ReviewModel.find().lean();
-        const sorted = docs.sort((a, b) => (b.stars || 0) - (a.stars || 0));
-        return sorted.slice(0, 5).map(formatDoc);
+      if (firestore) {
+        const snapshot = await firestore.collection('reviews').orderBy('stars', 'desc').limit(5).get();
+        if (!snapshot.empty) {
+          return snapshot.docs.map(formatFirestoreDoc);
+        }
       }
     } catch (_) {}
 
@@ -139,21 +137,35 @@ const resolvers = {
   },
 
   createReview: async (args) => {
+    const newDocData = {
+      vendorName: args.vendorName || args.targetItemName || 'General Place',
+      category: args.category || 'Mess',
+      area: args.area || '',
+      stars: Number(args.stars) || 0,
+      body: args.body || '',
+      userName: args.userName || 'Anonymous',
+      tags: args.tags || [],
+      isRequest: Boolean(args.isRequest),
+      targetItemName: args.targetItemName || null,
+      up: 0,
+      down: 0,
+      reactions: {},
+      commentsList: [],
+      createdAt: admin ? admin.firestore.FieldValue.serverTimestamp() : new Date().toISOString(),
+    };
+
     try {
-      if (isMongoConnected()) {
-        const doc = await ReviewModel.create({
-          ...args,
-          up: 0,
-          down: 0,
-          reactions: {},
-          commentsList: [],
-        });
-        const formatted = formatDoc(doc);
-        store.create({ ...args, id: formatted.id });
-        return formatted;
+      if (firestore) {
+        const docRef = await firestore.collection('reviews').add(newDocData);
+        console.log('✅ GraphQL Mutation: Post created permanently in Firebase Firestore with ID:', docRef.id);
+        return {
+          id: docRef.id,
+          ...newDocData,
+          createdAt: new Date().toISOString(),
+        };
       }
     } catch (e) {
-      console.error('GraphQL createReview Error:', e);
+      console.error('GraphQL createReview Firestore Error:', e.message);
     }
 
     return store.create(args);
@@ -161,9 +173,9 @@ const resolvers = {
 
   deleteReview: async ({ id }) => {
     try {
-      if (isMongoConnected() && mongoose.Types.ObjectId.isValid(id)) {
-        await ReviewModel.findByIdAndDelete(id);
-        store.remove(id);
+      if (firestore && id) {
+        await firestore.collection('reviews').doc(id).delete();
+        console.log('✅ GraphQL Mutation: Post deleted permanently from Firebase Firestore:', id);
         return true;
       }
     } catch (_) {}
@@ -175,7 +187,7 @@ const resolvers = {
 // GET /graphql — Return Schema & GraphiQL Documentation
 router.get('/', (req, res) => {
   res.json({
-    engine: 'ReviewBox GraphQL Engine ⚡',
+    engine: 'ReviewBox Firebase Firestore GraphQL Engine ⚡',
     status: 'Active',
     schema: schemaTypeDefs,
     availableQueries: ['reviews', 'review(id)', 'trendingReviews'],

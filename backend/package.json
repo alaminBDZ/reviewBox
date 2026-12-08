@@ -1,7 +1,7 @@
 {
   "name": "reviewbox-backend",
   "version": "1.0.0",
-  "description": "ReviewBox RESTful API",
+  "description": "ReviewBox REST & GraphQL API for Firebase Firestore",
   "main": "src/data/server.js",
   "scripts": {
     "start": "node src/data/server.js",
@@ -10,6 +10,7 @@
   "dependencies": {
     "cors": "^2.8.6",
     "express": "^4.22.3",
+    "firebase-admin": "^12.7.0",
     "mongoose": "^8.12.0"
   }
 }
