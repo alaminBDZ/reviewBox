@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// Crystal Report / Analytics Export Service for ReviewBox.
 /// Formats structured review summaries, rating metrics, vendor statistics,
@@ -40,7 +42,74 @@ class ReportExportService {
     };
   }
 
-  /// Show Crystal Report Summary Dialog in UI
+  /// Save Crystal Report JSON file permanently to device storage
+  static Future<File> saveCrystalReportJsonFile({
+    required String placeName,
+    required Map<String, dynamic> reportData,
+  }) async {
+    Directory? targetDir;
+    try {
+      targetDir = await getExternalStorageDirectory();
+    } catch (_) {}
+    targetDir ??= await getApplicationDocumentsDirectory();
+
+    final safeName = placeName.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
+    final fileName = 'Crystal_Report_${safeName}_${DateTime.now().millisecondsSinceEpoch}.json';
+    final filePath = '${targetDir.path}/$fileName';
+
+    final file = File(filePath);
+    final jsonString = const JsonEncoder.withIndent('  ').convert(reportData);
+    await file.writeAsString(jsonString);
+
+    return file;
+  }
+
+  /// Save Crystal Report formatted text/PDF report file permanently to device storage
+  static Future<File> saveCrystalReportTextFile({
+    required String placeName,
+    required Map<String, dynamic> reportData,
+  }) async {
+    Directory? targetDir;
+    try {
+      targetDir = await getExternalStorageDirectory();
+    } catch (_) {}
+    targetDir ??= await getApplicationDocumentsDirectory();
+
+    final safeName = placeName.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
+    final fileName = 'Crystal_Report_${safeName}_${DateTime.now().millisecondsSinceEpoch}.txt';
+    final filePath = '${targetDir.path}/$fileName';
+
+    final file = File(filePath);
+
+    final details = reportData['placeDetails'] as Map<String, dynamic>? ?? {};
+    final breakdown = reportData['ratingBreakdown'] as Map<String, dynamic>? ?? {};
+
+    final buffer = StringBuffer()
+      ..writeln('====================================================')
+      ..writeln('        REVIEWBOX CRYSTAL ANALYTICS SUMMARY REPORT  ')
+      ..writeln('====================================================')
+      ..writeln('Generated At  : ${reportData['generatedAt']}')
+      ..writeln('Vendor Name   : $placeName')
+      ..writeln('Category      : ${details['category']}')
+      ..writeln('Overall Score : ⭐ ${details['overallRating']} / 5.0')
+      ..writeln('Total Reviews : ${details['totalReviews']}')
+      ..writeln('Sentiment     : ${reportData['sentimentScore']}')
+      ..writeln('----------------------------------------------------')
+      ..writeln('RATING BREAKDOWN:')
+      ..writeln('  5-Star Reviews : ${breakdown['5_star'] ?? 0}')
+      ..writeln('  4-Star Reviews : ${breakdown['4_star'] ?? 0}')
+      ..writeln('  3-Star Reviews : ${breakdown['3_star'] ?? 0}')
+      ..writeln('  2-Star Reviews : ${breakdown['2_star'] ?? 0}')
+      ..writeln('  1-Star Reviews : ${breakdown['1_star'] ?? 0}')
+      ..writeln('----------------------------------------------------')
+      ..writeln('Exported By    : ${reportData['exportedBy']}')
+      ..writeln('====================================================');
+
+    await file.writeAsString(buffer.toString());
+    return file;
+  }
+
+  /// Show Crystal Report Summary Dialog & Save File to Storage
   static void showCrystalReportModal(
     BuildContext context, {
     required String placeName,
@@ -123,12 +192,67 @@ class ReportExportService {
           ),
           ElevatedButton.icon(
             icon: const Icon(Icons.file_download_rounded, size: 16),
-            label: const Text('Export Crystal PDF/JSON'),
-            onPressed: () {
+            label: const Text('Save Crystal Report File'),
+            onPressed: () async {
               Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Crystal Report generated & saved for $placeName.')),
-              );
+              try {
+                final jsonFile = await saveCrystalReportJsonFile(
+                  placeName: placeName,
+                  reportData: report,
+                );
+                final textFile = await saveCrystalReportTextFile(
+                  placeName: placeName,
+                  reportData: report,
+                );
+
+                if (!context.mounted) return;
+
+                showDialog(
+                  context: context,
+                  builder: (_) => AlertDialog(
+                    title: const Row(
+                      children: [
+                        Icon(Icons.check_circle_rounded, color: Colors.green, size: 24),
+                        SizedBox(width: 8),
+                        Text('Report File Saved!'),
+                      ],
+                    ),
+                    content: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Crystal Report has been generated and saved permanently to your device storage:',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text('📄 Text Report Path:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                        SelectableText(
+                          textFile.path,
+                          style: const TextStyle(fontFamily: 'monospace', fontSize: 10, color: Colors.indigo),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text('📊 JSON Report Path:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                        SelectableText(
+                          jsonFile.path,
+                          style: const TextStyle(fontFamily: 'monospace', fontSize: 10, color: Colors.indigo),
+                        ),
+                      ],
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('OK'),
+                      ),
+                    ],
+                  ),
+                );
+              } catch (e) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Could not save Crystal Report file: $e')),
+                );
+              }
             },
           ),
         ],
